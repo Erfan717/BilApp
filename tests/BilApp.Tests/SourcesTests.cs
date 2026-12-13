@@ -37,6 +37,36 @@ public class SourcesTests
     }
 
     [Fact]
+    public void PrivatannonseGirPrisPlussOmregistrering()
+    {
+        // Slik ser prisdelen ut i en privat FINN-annonse (desember 2026).
+        const string html = """
+            <div><span>Omregistrering</span><span>1 942 kr</span><span>(avgifter)</span></div>
+            <div><span>Pris ekskl. omreg.</span><span>35 000 kr</span></div>
+            <dl><dt>Merke</dt><dd>Volkswagen</dd><dt>Modell</dt><dd>Passat</dd>
+            <dt>Modellår</dt><dd>2014</dd><dt>Kilometerstand</dt><dd>213 502 km</dd></dl>
+            """;
+        var d = FinnParser.Parse(html);
+        Assert.Equal(36942, d.Price);
+        Assert.Equal(213502, d.Km);
+        Assert.Equal("Passat", d.Model);
+    }
+
+    [Theory]
+    [InlineData("<div>Pris ekskl. omregistrering: 35 000 kr</div><div>Omregistrering: 1 942 kr</div>", 36942)]
+    [InlineData("<div>Pris ekskl. omregistrering: 35 000 kr</div>", 35000)]
+    [InlineData("<div>Pris ekskl. omregistrering</div><div>35 000 kr</div><div>Omregistrering</div><div>1 942 kr</div>", 36942)]
+    public void FullEtikettTellerIkkePrisenToGanger(string html, int expected) =>
+        Assert.Equal(expected, FinnParser.Parse(html).Price);
+
+    [Fact]
+    public void PrisUtenOmregistreringBrukesAlene()
+    {
+        var d = FinnParser.Parse("<div>Pris ekskl. omreg.</div><div>120 000 kr</div>");
+        Assert.Equal(120000, d.Price);
+    }
+
+    [Fact]
     public void ModellaarBlirIkkeLestSomModell()
     {
         const string html = "<dl><dt>Merke</dt><dd>Volkswagen</dd><dt>Modellår</dt><dd>2017</dd><dt>Modell</dt><dd>Golf</dd></dl>";

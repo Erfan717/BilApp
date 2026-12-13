@@ -43,7 +43,7 @@ public static partial class FinnParser
         if (title.Length == 0) title = HtmlToText(Regex.Match(html, @"<title>([^<]*)</title>", Opts).Groups[1].Value);
         var ogDescription = Meta(html, "og:description");
 
-        var price = Parsing.ToNumber(After(text, "Totalpris", @"([\d\s.]+)\s*kr")) ?? Parsing.ToNumber(After(text, "Pris", @"([\d\s.]+)\s*kr"));
+        var price = ParsePrice(text);
         var km = Parsing.ToNumber(After(text, "Kilometerstand", @"([\d\s.]+)\s*km"));
         var year = Parsing.ToNumber(After(text, "Modellår", @"(\d{4})")) ?? Parsing.ToNumber(After(text, "Årsmodell", @"(\d{4})"));
         var fuel = After(text, "Drivstoff", @"([A-Za-zÆØÅæøå +-]+?)(?:\n|$)");
@@ -83,6 +83,25 @@ public static partial class FinnParser
         };
     }
 
+    private const string Amount = @"([\d\s.]+)\s*kr";
+
+    // Forhandlere viser ofte «Totalpris». Private annonser viser «Pris ekskl. omreg.» og
+    // «Omregistrering» hver for seg; da er det kjøperen betaler summen av de to.
+    private static int? ParsePrice(string text)
+    {
+        var total = Parsing.ToNumber(After(text, "Totalpris", Amount));
+        if (total is not null) return total;
+
+        var withoutFee = Parsing.ToNumber(After(text, @"Pris ekskl\.? omreg(?:istrering)?\.?", Amount, isPattern: true));
+        if (withoutFee is not null)
+        {
+            // «omregistrering» kan også stå i selve prisetiketten («Pris ekskl. omregistrering»), så den hoppes over.
+            var fee = Parsing.ToNumber(After(text, @"(?<!ekskl\.?\s*)Omregistrering", Amount, isPattern: true)) ?? 0;
+            return withoutFee + fee;
+        }
+        return Parsing.ToNumber(After(text, "Pris", Amount));
+    }
+
     private static string Meta(string html, string prop)
     {
         var p = Regex.Escape(prop);
@@ -92,9 +111,10 @@ public static partial class FinnParser
     }
 
     // Etiketten må stå alene, så «Modell» ikke treffer «Modellår».
-    private static string After(string text, string label, string valuePattern)
+    private static string After(string text, string label, string valuePattern, bool isPattern = false)
     {
-        var m = Regex.Match(text, $@"(?<![A-Za-zÆØÅæøå]){Regex.Escape(label)}(?![A-Za-zÆØÅæøå])\s*:?\s*{valuePattern}", Opts);
+        var l = isPattern ? label : Regex.Escape(label);
+        var m = Regex.Match(text, $@"(?<![A-Za-zÆØÅæøå]){l}(?![A-Za-zÆØÅæøå])\s*:?\s*{valuePattern}", Opts);
         return m.Success ? m.Groups[1].Value.Trim() : "";
     }
 
