@@ -36,6 +36,19 @@ dotnet test
 API-nøkkelen til Vegvesenet settes som miljøvariabel `VEGVESEN_API_KEY`, eller med
 `dotnet user-secrets set "Vegvesen:ApiKey" "<nøkkel>" --project src/BilApp.Web`.
 
+## Sider og innlogging
+
+| Adresse | Innhold |
+| --- | --- |
+| `/` | Forside som forklarer appen |
+| `/priser` | Prisside (mal, prisene er foreløpige) |
+| `/logg-inn` | Logg inn eller opprett konto |
+| `/vurder` | Selve vurderingen. Krever innlogging. |
+
+Innlogging bruker ASP.NET Core Identity med informasjonskapsel (cookie). Brukerne lagres i SQLite,
+i `data/bilapp.db` (i Docker: volumet `bilapp-data`). Databasen opprettes automatisk ved oppstart.
+API-ene for vurdering, FINN og Vegvesen krever innlogging.
+
 ## Datakilder og begrensninger
 
 | Kilde | Status |
@@ -49,7 +62,8 @@ API-nøkkelen til Vegvesenet settes som miljøvariabel `VEGVESEN_API_KEY`, eller
 
 ```
 src/BilApp.Web/                 ASP.NET Core (minimal API) + statisk frontend
-  Program.cs                    Oppsett og API-endepunkter (/api/evaluate, /api/finn, /api/vegvesen)
+  Program.cs                    Oppsett, innlogging, sider og API-endepunkter
+  Auth/AppDbContext.cs          Brukerdatabase (Identity + SQLite)
   Evaluation/Evaluator.cs       Vurderingsmotoren: poengsum, pris, funn og tips
   Evaluation/ModelCatalog.cs    Modelldata: nypris og kjente svakheter
   Evaluation/RedFlags.cs        Røde flagg og positive tegn i annonseteksten
@@ -57,7 +71,7 @@ src/BilApp.Web/                 ASP.NET Core (minimal API) + statisk frontend
   Sources/FinnClient.cs         Henting av én FINN-annonse
   Sources/FinnListing.cs        Tolking av FINN-HTML
   Sources/VegvesenClient.cs     Oppslag på registreringsnummer
-  wwwroot/                      Frontend (HTML, CSS, JS uten byggesteg)
+  wwwroot/                      Frontend (HTML, CSS, JS uten byggesteg), manifest og service worker
 tests/BilApp.Tests/             xUnit-tester
 Dockerfile, docker-compose.yml  Container
 ```

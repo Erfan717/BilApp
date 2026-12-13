@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Logg inn – BilApp</title>
+  <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="auth-page">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/priser">Priser</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="auth-main">
+    <div class="card auth-card">
+      <div class="tabs" role="tablist" aria-label="Logg inn eller opprett konto">
+        <button type="button" role="tab" id="tab-login" aria-controls="authForm" aria-selected="true" data-mode="login">Logg inn</button>
+        <button type="button" role="tab" id="tab-register" aria-controls="authForm" aria-selected="false" data-mode="register">Opprett konto</button>
+      </div>
+
+      <h1 id="authTitle">Velkommen tilbake</h1>
+      <p class="hint" id="authLead">Logg inn for å vurdere biler.</p>
+
+      <form id="authForm" method="post" action="/logg-inn" novalidate>
+        <label>E-post
+          <input name="email" type="email" autocomplete="email" required placeholder="navn@eksempel.no">
+        </label>
+        <label>Passord
+          <input name="password" type="password" autocomplete="current-password" required minlength="8">
+          <span class="field-hint" id="pwHint" hidden>Minst 8 tegn, med minst én liten bokstav og ett tall.</span>
+        </label>
+        <p id="authError" class="notice" role="alert" hidden></p>
+        <button type="submit" id="authBtn" class="btn primary big block">Logg inn</button>
+      </form>
+
+      <p class="auth-switch" id="authSwitch">Har du ikke konto? <button type="button" class="link" data-mode="register">Opprett en gratis</button></p>
+    </div>
+  </main>
+
+  <script type="module" src="/auth.js"></script>
+</body>
+</html>

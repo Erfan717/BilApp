@@ -8,6 +8,10 @@ async function api(path, body) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+  if (res.status === 401) {
+    window.location.href = '/logg-inn?retur=/vurder';
+    throw new Error('Du må logge inn på nytt.');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Feil (${res.status})`);
   return data;
@@ -52,40 +56,87 @@ function status(id, text, kind = '') {
   el.className = `status ${kind}`;
 }
 
-document.getElementById('finnBtn').addEventListener('click', async () => {
-  const url = document.getElementById('finnUrl').value;
-  status('finnStatus', 'Henter annonsen …');
+async function withBusy(button, fn) {
+  button.setAttribute('aria-busy', 'true');
+  button.disabled = true;
   try {
-    const d = await api('/api/finn', { url });
-    // Ny annonse = ny bil: erstatt alle feltene, også de som mangler i den nye annonsen.
-    for (const k of ['make', 'model', 'year', 'km', 'price', 'fuel', 'gearbox', 'regnr', 'equipment', 'description', 'comparables']) setField(k, d[k]);
-    clearVehicle();
-    const missing = ['make', 'model', 'year', 'km', 'price'].filter((k) => !d[k]);
-    status('finnStatus', missing.length
-      ? `Hentet «${d.title || 'annonsen'}». Fyll inn det som mangler, og sjekk feltene.`
-      : `Hentet «${d.title}». Sjekk at feltene stemmer.`, 'ok');
-  } catch (e) {
-    status('finnStatus', `${e.message} Fyll inn feltene for hånd i stedet.`, 'error');
+    return await fn();
+  } finally {
+    button.removeAttribute('aria-busy');
+    button.disabled = false;
   }
+}
+
+const LISTING_FIELDS = ['make', 'model', 'year', 'km', 'price', 'fuel', 'gearbox', 'regnr', 'equipment', 'description', 'comparables'];
+
+document.getElementById('finnForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const url = document.getElementById('finnUrl').value.trim();
+  if (!url) {
+    status('finnStatus', 'Lim inn en lenke til en FINN-annonse først.', 'error');
+    return;
+  }
+  status('finnStatus', 'Henter annonsen …');
+  await withBusy(document.getElementById('finnBtn'), async () => {
+    try {
+      const d = await api('/api/finn', { url });
+      // Ny annonse = ny bil: erstatt alle feltene, også de som mangler i den nye annonsen.
+      for (const k of LISTING_FIELDS) setField(k, d[k]);
+      clearVehicle();
+      hideResult();
+      const missing = ['make', 'model', 'year', 'km', 'price'].filter((k) => !d[k]);
+      status('finnStatus', missing.length
+        ? `Hentet «${d.title || 'annonsen'}». Fyll inn det som mangler, og sjekk feltene under.`
+        : `Hentet «${d.title}». Sjekk feltene under og trykk «Vurder bilen».`, 'ok');
+      document.getElementById('bilen').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      status('finnStatus', `${e.message} Du kan fylle inn feltene selv i stedet.`, 'error');
+    }
+  });
 });
 
-document.getElementById('svvBtn').addEventListener('click', async () => {
+document.getElementById('exampleBtn').addEventListener('click', () => {
+  const example = {
+    make: 'Volkswagen', model: 'Golf 1.4 TSI', year: '2016', km: '185 000', price: '139 000',
+    fuel: 'bensin', gearbox: 'automat', regnr: '', equipment: 'Ryggekamera, vinterhjul',
+    description: 'Pen og velholdt bil med nye vinterdekk. Selges som den står.',
+    comparables: '125 000\n119 000\n135 000',
+  };
+  const hasInput = LISTING_FIELDS.some(k => String(form.elements[k]?.value ?? '').trim() !== '');
+  if (hasInput && !window.confirm('Eksempelet erstatter det du har fylt inn. Vil du fortsette?')) return;
+  for (const k of LISTING_FIELDS) setField(k, example[k]);
+  clearVehicle();
+  form.requestSubmit();
+});
+
+document.getElementById('svvBtn').addEventListener('click', async (ev) => {
   status('svvStatus', 'Slår opp hos Statens vegvesen …');
-  try {
-    vehicle = await api('/api/vegvesen', { regnr: form.elements.regnr.value });
-    if (!form.elements.make.value) setField('make', vehicle.make);
-    if (!form.elements.model.value) setField('model', vehicle.model);
-    if (!form.elements.year.value) setField('year', vehicle.year);
-    if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
-    const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
-    status('svvStatus', `Fant: ${parts.join(', ')}.`, 'ok');
-  } catch (e) {
-    vehicle = null;
-    status('svvStatus', e.message, 'error');
-  }
+  await withBusy(ev.currentTarget, async () => {
+    try {
+      vehicle = await api('/api/vegvesen', { regnr: form.elements.regnr.value });
+      if (!form.elements.make.value) setField('make', vehicle.make);
+      if (!form.elements.model.value) setField('model', vehicle.model);
+      if (!form.elements.year.value) setField('year', vehicle.year);
+      if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
+      const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
+      status('svvStatus', `Fant: ${parts.join(', ')}.`, 'ok');
+    } catch (e) {
+      vehicle = null;
+      status('svvStatus', e.message, 'error');
+    }
+  });
 });
 
 form.elements.regnr.addEventListener('input', clearVehicle);
+
+form.addEventListener('reset', () => {
+  setTimeout(() => {
+    for (const el of form.elements) el.classList?.remove('filled');
+    clearVehicle();
+    hideResult();
+    status('finnStatus', '');
+  });
+});
 
 const plate = (s) => String(s || '').replace(/[\s-]/g, '').toUpperCase();
 
@@ -94,52 +145,135 @@ form.addEventListener('submit', async (ev) => {
   const body = Object.fromEntries(new FormData(form));
   // Send bare oppslaget hvis det gjelder registreringsnummeret som står i skjemaet nå.
   body.vehicle = vehicle && plate(vehicle.regnr) === plate(body.regnr) ? vehicle : null;
-  try {
-    render(await api('/api/evaluate', body));
-  } catch (e) {
-    result.hidden = false;
-    result.innerHTML = `<p class="status error">${esc(e.message)}</p>`;
-  }
+  await withBusy(document.getElementById('submitBtn'), async () => {
+    try {
+      render(await api('/api/evaluate', body));
+    } catch (e) {
+      showNotice(e.message);
+    }
+  });
 });
 
+function hideResult() {
+  result.hidden = true;
+  result.innerHTML = '';
+}
+
+function showNotice(message) {
+  result.hidden = false;
+  result.innerHTML = `<div class="card"><p class="notice">${esc(message)}</p></div>`;
+  result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ICON = { good: '✓', bad: '✕', warn: '!', neutral: '•' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICON = { good: '✓', bad: '✕', warn: '!', neutral: 'i' };
 const SEV = { 1: 'Sjekk', 2: 'Kjent problem', 3: 'Alvorlig' };
+const tone = (score) => (score >= 7 ? 'good' : score >= 5 ? 'warn' : 'bad');
+
+function gauge(score) {
+  const r = 54;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - score / 10);
+  return `
+    <div class="gauge tone-${tone(score)}" role="img" aria-label="Poengsum ${score} av 10">
+      <svg viewBox="0 0 132 132" aria-hidden="true">
+        <circle class="track" cx="66" cy="66" r="${r}" fill="none" stroke-width="12"/>
+        <circle class="bar" cx="66" cy="66" r="${r}" fill="none" stroke="currentColor" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-offset="${offset}"/>
+      </svg>
+      <div class="value"><strong>${score}</strong><span>av 10</span></div>
+    </div>`;
+}
+
+function priceBar(r) {
+  const [lo, hi] = r.fairPriceRange;
+  const min = Math.min(lo, r.price) * 0.85;
+  const max = Math.max(hi, r.price) * 1.12;
+  const pos = (v) => `${(((v - min) / (max - min)) * 100).toFixed(1)}%`;
+  return `
+    <div class="pricebar" aria-hidden="true">
+      <div class="range" style="left:${pos(lo)};right:calc(100% - ${pos(hi)})"></div>
+      <span class="marker-label top" style="left:${pos(r.fairPrice)}">Riktig pris</span>
+      <div class="marker fair" style="left:${pos(r.fairPrice)}"></div>
+      <div class="marker ask" style="left:${pos(r.price)}"></div>
+      <span class="marker-label bottom" style="left:${pos(r.price)}">Prisen i annonsen</span>
+    </div>`;
+}
+
+function item(type, title, text, extra = '') {
+  return `<li class="item ${type}"><span class="ic" aria-hidden="true">${ICON[type]}</span><div><b>${esc(title)}:</b> ${esc(text)}${extra}</div></li>`;
+}
 
 function render(r) {
-  result.hidden = false;
   if (!r.ok) {
-    result.innerHTML = `<p class="status error">${esc(r.message)}</p>`;
+    showNotice(r.message);
     return;
   }
-  const scoreClass = r.score >= 7 ? 'good' : r.score >= 5 ? 'warn' : 'bad';
   const diff = r.price - r.fairPrice;
+  const diffText = diff > 0 ? `${kr(diff)} over anslaget` : diff < 0 ? `${kr(-diff)} under anslaget` : 'Lik anslaget';
+  const problems = [
+    ...r.redFlags.map((f) => item('bad', 'Rødt flagg', f.text, ` <span class="quote">(«${esc(f.match)}»)</span>`)),
+    ...r.weakPoints.map((w) => item(w.severity >= 3 ? 'bad' : w.severity === 2 ? 'warn' : 'neutral', SEV[w.severity], w.text)),
+  ];
+
+  result.hidden = false;
   result.innerHTML = `
-    <div class="summary">
-      <div class="score ${scoreClass}" aria-label="Poengsum ${r.score} av 10"><span>${r.score}</span><small>/10</small></div>
-      <div>
-        <h2>${esc(r.verdict)}</h2>
-        <p>Riktig pris anslått til <strong>${kr(r.fairPrice)}</strong> (${kr(r.fairPriceRange[0])}–${kr(r.fairPriceRange[1])}).
-        Prisen er ${diff > 0 ? `<strong>${kr(diff)} over</strong>` : diff < 0 ? `<strong>${kr(-diff)} under</strong>` : 'lik'} anslaget.</p>
-        <p class="muted">Grunnlag: ${esc(r.priceBasis)}. Sikkerhet: ${esc(r.confidence)}.</p>
+    <div class="card">
+      <div class="summary">
+        ${gauge(r.score)}
+        <div>
+          <h2 class="verdict tone-${tone(r.score)}">${esc(r.verdict)}</h2>
+          <p>${r.model ? `${esc(r.model)}. ` : ''}Riktig pris anslått til <strong>${kr(r.fairPrice)}</strong>.</p>
+          <p class="muted">Sikkerhet på prisanslaget: ${esc(r.confidence)}.</p>
+        </div>
+      </div>
+      <div class="pricebox">
+        <div class="price-figures">
+          <div class="figure"><small>Prisen i annonsen</small><strong>${kr(r.price)}</strong></div>
+          <div class="figure"><small>Vårt anslag</small><strong>${kr(r.fairPriceRange[0])}–${kr(r.fairPriceRange[1])}</strong></div>
+          <div class="figure"><small>Forskjell</small><strong class="${diff > 0 ? 'tone-bad' : 'tone-good'}">${diffText}</strong></div>
+        </div>
+        ${priceBar(r)}
+        <p class="basis">Grunnlag: ${esc(r.priceBasis)}.</p>
       </div>
     </div>
 
-    <h3>Funn</h3>
-    <ul class="findings">
-      ${r.findings.map((f) => `<li class="${f.type}"><span class="icon">${ICON[f.type]}</span><b>${esc(f.area)}:</b> ${esc(f.text)}</li>`).join('')}
-      ${r.redFlags.map((f) => `<li class="bad"><span class="icon">✕</span><b>Rødt flagg:</b> ${esc(f.text)} <span class="muted">(«${esc(f.match)}»)</span></li>`).join('')}
-    </ul>
+    ${problems.length ? `
+    <div class="card">
+      <h3 class="section-title">Dette bør du sjekke <span class="count">${problems.length}</span></h3>
+      <ul class="items">${problems.join('')}</ul>
+    </div>` : ''}
 
-    ${r.weakPoints.length ? `
-      <h3>Kjente svakheter for ${esc(r.model)}</h3>
-      <ul class="findings">
-        ${r.weakPoints.map((w) => `<li class="${w.severity >= 3 ? 'bad' : w.severity === 2 ? 'warn' : 'neutral'}"><span class="icon">${w.severity >= 2 ? '!' : '•'}</span><b>${SEV[w.severity]}:</b> ${esc(w.text)}</li>`).join('')}
-      </ul>` : ''}
+    <div class="card">
+      <h3 class="section-title">Funn</h3>
+      <ul class="items">${r.findings.map((f) => item(f.type, f.area, f.text)).join('')}</ul>
+    </div>
 
-    <h3>Tips til forhandlingen</h3>
-    <ol class="tips">${r.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
+    <div class="card">
+      <h3 class="section-title">Tips til forhandlingen</h3>
+      <ol class="tips">${r.tips.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ol>
+    </div>
+
+    <div class="result-actions">
+      <button type="button" class="btn secondary" id="editBtn">Endre opplysninger</button>
+      <button type="button" class="btn ghost" id="newBtn">Vurder en annen bil</button>
+    </div>
   `;
+
+  document.getElementById('editBtn').addEventListener('click', () => document.getElementById('bilen').scrollIntoView({ behavior: 'smooth' }));
+  document.getElementById('newBtn').addEventListener('click', () => {
+    form.reset();
+    document.getElementById('finnUrl').value = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('finnUrl').focus({ preventScroll: true });
+  });
+
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Fyll måleren etter at den er tegnet, så animasjonen synes.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const bar = result.querySelector('.gauge .bar');
+    if (bar) bar.style.strokeDashoffset = bar.dataset.offset;
+  }));
 }
+
