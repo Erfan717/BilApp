@@ -5,3 +5,7 @@ obj/
 *.user
 .env
 TestResults/
+data/
+*.db
+*.db-shm
+*.db-wal

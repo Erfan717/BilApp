@@ -1,8 +1,41 @@
+using BilApp.Web.Auth;
 using BilApp.Web.Evaluation;
 using BilApp.Web.Sources;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// --- Brukere og innlogging -------------------------------------------------
+var connectionString = builder.Configuration.GetConnectionString("Default") ?? "Data Source=data/bilapp.db";
+EnsureDataDirectory(connectionString);
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(connectionString));
+builder.Services.AddAuthorization();
+builder.Services.AddIdentityApiEndpoints<IdentityUser>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        o.Password.RequiredLength = 8;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireLowercase = true;
+        o.Password.RequireDigit = true;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+    })
+    .AddEntityFrameworkStores<AppDbContext>();
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.Cookie.Name = "bilapp.auth";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    o.ExpireTimeSpan = TimeSpan.FromDays(14);
+    o.SlidingExpiration = true;
+    // API-et svarer 401/403 i stedet for å sende brukeren videre til en innloggingsside.
+    o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+});
+
+// --- Datakilder --------------------------------------------------------------
 builder.Services.AddHttpClient<FinnClient>(c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<VegvesenClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
@@ -10,22 +43,73 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+// Prototypen oppretter databasen selv. Når modellen begynner å endre seg, bør vi gå over til EF-migreringer.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+}
+
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // Ugyldig JSON o.l. er brukerens feil (400), ikke serverens (500).
     StatusCodeSelector = e => e is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
 });
-app.UseDefaultFiles();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Pene adresser (/vurder i stedet for /vurder.html), og vurderingssiden krever innlogging.
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
+    if (Pages.TryGetValue(path, out var page))
+    {
+        if (page.RequiresLogin && ctx.User.Identity?.IsAuthenticated != true)
+        {
+            ctx.Response.Redirect($"/logg-inn?retur={Uri.EscapeDataString(path)}");
+            return;
+        }
+        if (page.RedirectIfLoggedIn is { } target && ctx.User.Identity?.IsAuthenticated == true)
+        {
+            ctx.Response.Redirect(target);
+            return;
+        }
+        ctx.Request.Path = page.File;
+    }
+    else if (path.EndsWith(".html"))
+    {
+        // Ingen omvei rundt innloggingen via filnavnet.
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+
 app.UseStaticFiles();
 
 var api = app.MapGroup("/api");
 
-api.MapPost("/evaluate", (CarInput car) => Results.Ok(Evaluator.Evaluate(car, DateTime.Now)));
+// Innlogging: /api/auth/register, /api/auth/login?useCookies=true m.fl.
+api.MapGroup("/auth").MapIdentityApi<IdentityUser>();
 
-api.MapPost("/finn", async (UrlRequest req, FinnClient finn, CancellationToken ct) =>
+api.MapPost("/auth/logout", async (SignInManager<IdentityUser> signIn) =>
+{
+    await signIn.SignOutAsync();
+    return Results.NoContent();
+});
+
+api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
+    ? Results.Ok(new { loggedIn = true, email = ctx.User.Identity.Name })
+    : Results.Ok(new { loggedIn = false, email = (string?)null }));
+
+var secured = api.MapGroup("").RequireAuthorization();
+
+secured.MapPost("/evaluate", (CarInput car) => Results.Ok(Evaluator.Evaluate(car, DateTime.Now)));
+
+secured.MapPost("/finn", async (UrlRequest req, FinnClient finn, CancellationToken ct) =>
     await Guard(async () => Results.Ok(await finn.FetchAsync(req.Url, ct))));
 
-api.MapPost("/vegvesen", async (RegnrRequest req, VegvesenClient svv, CancellationToken ct) =>
+secured.MapPost("/vegvesen", async (RegnrRequest req, VegvesenClient svv, CancellationToken ct) =>
     await Guard(async () => Results.Ok(await svv.LookupAsync(req.Regnr, ct))));
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
@@ -49,7 +133,24 @@ static async Task<IResult> Guard(Func<Task<IResult>> action)
     }
 }
 
+static void EnsureDataDirectory(string connectionString)
+{
+    var file = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource;
+    var dir = Path.GetDirectoryName(Path.GetFullPath(file));
+    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+}
+
 public sealed record UrlRequest(string? Url);
 public sealed record RegnrRequest(string? Regnr);
+public sealed record PageRoute(string File, bool RequiresLogin = false, string? RedirectIfLoggedIn = null);
 
-public partial class Program;
+public partial class Program
+{
+    private static readonly Dictionary<string, PageRoute> Pages = new()
+    {
+        [""] = new("/index.html"),
+        ["/priser"] = new("/priser.html"),
+        ["/logg-inn"] = new("/logg-inn.html", RedirectIfLoggedIn: "/vurder"),
+        ["/vurder"] = new("/vurder.html", RequiresLogin: true),
+    };
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vurder en bil – BilApp</title>
+  <meta name="description" content="Lim inn en FINN-annonse og få en vurdering av bruktbilen: prisanslag, kjente svakheter, røde flagg og tips til forhandlingen.">
+  <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/vurder" aria-current="page">Vurder bil</a>
+        <a href="/priser">Priser</a>
+        <span class="nav-user" data-auth="in" hidden><span data-email></span><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero compact">
+      <div class="wrap">
+        <h1>Vurder en bruktbil</h1>
+        <p class="lead">Lim inn lenken til FINN-annonsen, eller fyll inn bilen selv.</p>
+
+        <form id="finnForm" class="finn-box" novalidate>
+          <label for="finnUrl" class="sr-only">Lenke til FINN-annonse</label>
+          <svg class="finn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="finnUrl" type="url" inputmode="url" placeholder="https://www.finn.no/mobility/item/…" autocomplete="off">
+          <button id="finnBtn" type="submit" class="btn primary">Hent annonse</button>
+        </form>
+        <p id="finnStatus" class="status" role="status" aria-live="polite"></p>
+        <p class="hero-alt">Har du ikke lenke? <a href="#bilen">Fyll inn selv</a> eller <button type="button" id="exampleBtn" class="link">prøv med et eksempel</button>.</p>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <form id="carForm" class="card" autocomplete="off">
+        <div class="card-head" id="bilen">
+          <h2><span class="step">1</span>Bilen</h2>
+          <p class="hint">Sjekk at feltene stemmer. Felt hentet fra annonsen er markert.</p>
+        </div>
+
+        <div class="grid">
+          <label>Merke<input name="make" required placeholder="Volkswagen" autocapitalize="words"></label>
+          <label>Modell<input name="model" required placeholder="Golf 1.4 TSI"></label>
+          <label>Årsmodell<input name="year" type="number" inputmode="numeric" min="1950" max="2100" required placeholder="2017"></label>
+          <label>Kilometerstand<span class="suffix-wrap"><input name="km" inputmode="numeric" required placeholder="120 000"><span class="suffix">km</span></span></label>
+          <label>Pris<span class="suffix-wrap"><input name="price" inputmode="numeric" required placeholder="189 000"><span class="suffix">kr</span></span></label>
+          <label>Drivstoff
+            <select name="fuel">
+              <option value="">Velg</option>
+              <option value="bensin">Bensin</option>
+              <option value="diesel">Diesel</option>
+              <option value="elektrisk">Elektrisk</option>
+              <option value="hybrid">Hybrid / ladbar hybrid</option>
+            </select>
+          </label>
+          <label>Girkasse
+            <select name="gearbox">
+              <option value="">Velg</option>
+              <option value="automat">Automat</option>
+              <option value="manuell">Manuell</option>
+            </select>
+          </label>
+          <label class="regnr-field">Registreringsnummer
+            <span class="row">
+              <input name="regnr" placeholder="AB 12345" autocapitalize="characters" class="plate">
+              <button id="svvBtn" type="button" class="btn secondary">Slå opp</button>
+            </span>
+          </label>
+        </div>
+        <p id="svvStatus" class="status" role="status" aria-live="polite"></p>
+
+        <div class="card-head">
+          <h2><span class="step">2</span>Annonsen</h2>
+          <p class="hint">Vi ser etter røde flagg som «selges som den står» eller manglende servicehistorikk.</p>
+        </div>
+        <label>Annonsetekst<textarea name="description" rows="5" placeholder="Lim inn beskrivelsen fra annonsen …"></textarea></label>
+        <label><span>Utstyr <span class="muted">(valgfritt)</span></span><textarea name="equipment" rows="2" placeholder="Hengerfeste, skinn, ryggekamera …"></textarea></label>
+
+        <div class="card-head">
+          <h2><span class="step">3</span>Sammenlign <span class="muted">(valgfritt)</span></h2>
+          <p class="hint">Søk på FINN etter samme modell, år og km, og lim inn 3–5 priser, én per linje. Det gjør prisanslaget mye bedre.</p>
+        </div>
+        <label class="sr-only" for="comparables">Priser på lignende biler</label>
+        <textarea id="comparables" name="comparables" rows="3" placeholder="179 000&#10;195 000&#10;185 000"></textarea>
+
+        <div class="submit-row">
+          <button type="submit" id="submitBtn" class="btn primary big">Vurder bilen</button>
+          <button type="reset" class="btn ghost">Tøm skjema</button>
+        </div>
+      </form>
+
+      <section id="result" class="result" hidden aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <p class="muted">Kjøretøydata fra Statens vegvesen. Vi henter bare den FINN-annonsen du selv limer inn.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

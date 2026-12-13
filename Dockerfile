@@ -10,6 +10,8 @@ RUN dotnet publish src/BilApp.Web/BilApp.Web.csproj -c Release -o /app --no-rest
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
+# Brukerdatabasen (SQLite) ligger i /app/data, som compose lagrer i et volum.
+RUN mkdir -p /app/data && chown $APP_UID /app/data
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 USER $APP_UID

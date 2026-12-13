@@ -6,4 +6,10 @@ services:
     environment:
       # Gratis nøkkel fra Statens vegvesen. Legg den i en .env-fil ved siden av denne filen.
       - VEGVESEN_API_KEY=${VEGVESEN_API_KEY:-}
+    volumes:
+      # Brukerkontoer lagres her, så de overlever at containeren bygges på nytt.
+      - bilapp-data:/app/data
     restart: unless-stopped
+
+volumes:
+  bilapp-data:

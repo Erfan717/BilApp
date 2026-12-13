@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Priser – BilApp</title>
+  <meta name="description" content="Velg abonnementet som passer deg. Start gratis.">
+  <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/#slik-virker-det">Slik virker det</a>
+        <a href="/priser" aria-current="page">Priser</a>
+        <a href="/logg-inn" data-auth="out">Logg inn</a>
+        <a href="/vurder" class="btn primary small" data-auth="in" hidden>Vurder bil</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="section">
+    <div class="wrap wide">
+      <div class="page-head">
+        <h1>Priser</h1>
+        <p class="lead-dark">Start gratis. Oppgrader når du trenger mer.</p>
+        <p class="draft-note">Prisene er foreløpige og kan endres før lansering.</p>
+      </div>
+
+      <div class="plans">
+        <article class="plan">
+          <h2>Gratis</h2>
+          <p class="plan-for">For deg som skal sjekke en bil eller to</p>
+          <p class="plan-price"><strong>0 kr</strong></p>
+          <ul class="plan-list">
+            <li>3 vurderinger i måneden</li>
+            <li>Poengsum og prisanslag</li>
+            <li>Kjente svakheter og røde flagg</li>
+            <li>Tips til forhandlingen</li>
+          </ul>
+          <a class="btn secondary block" href="/logg-inn?modus=registrer" data-auth="out">Opprett gratis konto</a>
+          <a class="btn secondary block" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
+        </article>
+
+        <article class="plan featured">
+          <span class="plan-badge">Mest populær</span>
+          <h2>Pluss</h2>
+          <p class="plan-for">For deg som leter aktivt etter bil</p>
+          <p class="plan-price"><strong>79 kr</strong> <span>/ måned</span></p>
+          <ul class="plan-list">
+            <li>Ubegrenset antall vurderinger</li>
+            <li>Oppslag hos Statens vegvesen</li>
+            <li>Lagre og sammenligne biler</li>
+            <li>Varsel når en bil faller i pris</li>
+            <li>Si opp når du vil</li>
+          </ul>
+          <button class="btn primary block" type="button" disabled>Kommer snart</button>
+        </article>
+
+        <article class="plan">
+          <h2>Forhandler</h2>
+          <p class="plan-for">For bilforhandlere og bedrifter</p>
+          <p class="plan-price"><strong>499 kr</strong> <span>/ måned</span></p>
+          <ul class="plan-list">
+            <li>Alt i Pluss</li>
+            <li>Flere brukere</li>
+            <li>API-tilgang</li>
+            <li>Vurdering av hele bilparken</li>
+          </ul>
+          <button class="btn secondary block" type="button" disabled>Kommer snart</button>
+        </article>
+      </div>
+
+      <div class="faq narrow">
+        <h2 class="section-h">Spørsmål om abonnement</h2>
+        <details>
+          <summary>Må jeg betale for å prøve?</summary>
+          <p>Nei. Gratis-kontoen gir deg 3 vurderinger i måneden, og du trenger ikke kortinformasjon.</p>
+        </details>
+        <details>
+          <summary>Kan jeg si opp når jeg vil?</summary>
+          <p>Ja. Pluss betales per måned, og du kan si opp når du vil.</p>
+        </details>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p><strong>BilApp</strong> er en prototype. Prisanslag og svakheter er anslag og ikke fasit.</p>
+        <p class="muted">Alle priser er inkludert mva.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Bunnmeny">
+        <a href="/">Forside</a>
+        <a href="/logg-inn">Logg inn</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+</body>
+</html>
