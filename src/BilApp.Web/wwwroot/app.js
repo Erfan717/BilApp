@@ -102,6 +102,8 @@ document.getElementById('exampleBtn').addEventListener('click', () => {
     description: 'Pen og velholdt bil med nye vinterdekk. Selges som den står.',
     comparables: '125 000\n119 000\n135 000',
   };
+  const hasInput = LISTING_FIELDS.some(k => String(form.elements[k]?.value ?? '').trim() !== '');
+  if (hasInput && !window.confirm('Eksempelet erstatter det du har fylt inn. Vil du fortsette?')) return;
   for (const k of LISTING_FIELDS) setField(k, example[k]);
   clearVehicle();
   form.requestSubmit();

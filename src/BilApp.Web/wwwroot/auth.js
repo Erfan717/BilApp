@@ -5,9 +5,17 @@ const params = new URLSearchParams(window.location.search);
 let mode = params.get('modus') === 'registrer' ? 'register' : 'login';
 
 // Send bare videre til sider på vårt eget nettsted.
+// Adressen tolkes slik nettleseren gjør, og må ende på samme nettsted.
 function returnTo() {
   const r = params.get('retur');
-  return r && r.startsWith('/') && !r.startsWith('//') ? r : '/vurder';
+  if (!r || !r.startsWith('/') || r.startsWith('//') || r.includes('\\')) return '/vurder';
+  try {
+    const url = new URL(r, window.location.origin);
+    if (url.origin !== window.location.origin) return '/vurder';
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return '/vurder';
+  }
 }
 
 const TEXT = {
