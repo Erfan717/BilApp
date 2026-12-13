@@ -13,18 +13,37 @@ async function api(path, body) {
   return data;
 }
 
+// Samme regler som på serveren: «El + bensin» og «Ladbar hybrid» er hybrid.
+function canonicalFuel(value) {
+  const f = String(value || '').trim().toLowerCase();
+  if (!f) return '';
+  if (f.includes('hybrid') || f.includes('+') || f === 'phev' || f === 'ladbar') return 'hybrid';
+  if (f.startsWith('el') || f === 'electric') return 'elektrisk';
+  if (f.includes('diesel')) return 'diesel';
+  if (f.includes('bensin') || f === 'petrol') return 'bensin';
+  return '';
+}
+
+function canonicalGearbox(value) {
+  const g = String(value || '').trim().toLowerCase();
+  if (g.startsWith('auto')) return 'automat';
+  if (g.startsWith('man')) return 'manuell';
+  return '';
+}
+
 function setField(name, value) {
-  if (value === null || value === undefined || value === '') return;
   const el = form.elements[name];
   if (!el) return;
-  if (el.tagName === 'SELECT') {
-    const v = String(value).toLowerCase();
-    const opt = [...el.options].find((o) => o.value && (v.startsWith(o.value.slice(0, 4)) || (o.value === 'hybrid' && v.includes('hybrid')) || (o.value === 'elektrisk' && v.startsWith('el'))));
-    if (opt) el.value = opt.value;
-  } else {
-    el.value = value;
-  }
-  el.classList.add('filled');
+  let v = value === null || value === undefined ? '' : String(value);
+  if (name === 'fuel') v = canonicalFuel(v);
+  if (name === 'gearbox') v = canonicalGearbox(v);
+  el.value = v;
+  el.classList.toggle('filled', v !== '');
+}
+
+function clearVehicle() {
+  vehicle = null;
+  status('svvStatus', '');
 }
 
 function status(id, text, kind = '') {
@@ -38,7 +57,9 @@ document.getElementById('finnBtn').addEventListener('click', async () => {
   status('finnStatus', 'Henter annonsen …');
   try {
     const d = await api('/api/finn', { url });
-    for (const k of ['make', 'model', 'year', 'km', 'price', 'fuel', 'gearbox', 'regnr', 'equipment', 'description']) setField(k, d[k]);
+    // Ny annonse = ny bil: erstatt alle feltene, også de som mangler i den nye annonsen.
+    for (const k of ['make', 'model', 'year', 'km', 'price', 'fuel', 'gearbox', 'regnr', 'equipment', 'description', 'comparables']) setField(k, d[k]);
+    clearVehicle();
     const missing = ['make', 'model', 'year', 'km', 'price'].filter((k) => !d[k]);
     status('finnStatus', missing.length
       ? `Hentet «${d.title || 'annonsen'}». Fyll inn det som mangler, og sjekk feltene.`
@@ -56,7 +77,7 @@ document.getElementById('svvBtn').addEventListener('click', async () => {
     if (!form.elements.model.value) setField('model', vehicle.model);
     if (!form.elements.year.value) setField('year', vehicle.year);
     if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
-    const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.kontrollfrist && `EU-kontroll innen ${vehicle.kontrollfrist}`].filter(Boolean);
+    const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
     status('svvStatus', `Fant: ${parts.join(', ')}.`, 'ok');
   } catch (e) {
     vehicle = null;
@@ -64,12 +85,15 @@ document.getElementById('svvBtn').addEventListener('click', async () => {
   }
 });
 
-form.elements.regnr.addEventListener('input', () => { vehicle = null; });
+form.elements.regnr.addEventListener('input', clearVehicle);
+
+const plate = (s) => String(s || '').replace(/[\s-]/g, '').toUpperCase();
 
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const body = Object.fromEntries(new FormData(form));
-  body.vehicle = vehicle;
+  // Send bare oppslaget hvis det gjelder registreringsnummeret som står i skjemaet nå.
+  body.vehicle = vehicle && plate(vehicle.regnr) === plate(body.regnr) ? vehicle : null;
   try {
     render(await api('/api/evaluate', body));
   } catch (e) {
