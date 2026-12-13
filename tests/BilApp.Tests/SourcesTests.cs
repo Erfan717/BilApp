@@ -52,6 +52,13 @@ public class SourcesTests
         Assert.Equal("Passat", d.Model);
     }
 
+    [Theory]
+    [InlineData("<div>Pris ekskl. omregistrering: 35 000 kr</div><div>Omregistrering: 1 942 kr</div>", 36942)]
+    [InlineData("<div>Pris ekskl. omregistrering: 35 000 kr</div>", 35000)]
+    [InlineData("<div>Pris ekskl. omregistrering</div><div>35 000 kr</div><div>Omregistrering</div><div>1 942 kr</div>", 36942)]
+    public void FullEtikettTellerIkkePrisenToGanger(string html, int expected) =>
+        Assert.Equal(expected, FinnParser.Parse(html).Price);
+
     [Fact]
     public void PrisUtenOmregistreringBrukesAlene()
     {

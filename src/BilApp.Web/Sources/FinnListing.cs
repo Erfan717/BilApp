@@ -95,7 +95,8 @@ public static partial class FinnParser
         var withoutFee = Parsing.ToNumber(After(text, @"Pris ekskl\.? omreg(?:istrering)?\.?", Amount, isPattern: true));
         if (withoutFee is not null)
         {
-            var fee = Parsing.ToNumber(After(text, "Omregistrering", Amount)) ?? 0;
+            // «omregistrering» kan også stå i selve prisetiketten («Pris ekskl. omregistrering»), så den hoppes over.
+            var fee = Parsing.ToNumber(After(text, @"(?<!ekskl\.?\s*)Omregistrering", Amount, isPattern: true)) ?? 0;
             return withoutFee + fee;
         }
         return Parsing.ToNumber(After(text, "Pris", Amount));
