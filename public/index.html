@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BilApp – er bruktbilen et godt kjøp?</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>BilApp <span class="tag">prototype</span></h1>
+    <p>Finn ut om bruktbilen er et godt kjøp: pris, kilometer, kjente svakheter og røde flagg.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Hent fra FINN <span class="muted">(valgfritt)</span></h2>
+      <div class="row">
+        <input id="finnUrl" type="url" placeholder="https://www.finn.no/mobility/item/…" aria-label="FINN-lenke">
+        <button id="finnBtn" type="button">Hent</button>
+      </div>
+      <p class="hint">Vi henter bare denne ene annonsen. Sjekk og rett feltene under. FINN har ikke åpent API, så noe kan mangle.</p>
+      <p id="finnStatus" class="status" role="status"></p>
+    </section>
+
+    <form id="carForm" class="card">
+      <h2>2. Bilen</h2>
+      <div class="grid">
+        <label>Merke<input name="make" required placeholder="Volkswagen"></label>
+        <label>Modell<input name="model" required placeholder="Golf"></label>
+        <label>Årsmodell<input name="year" type="number" min="1950" max="2100" required placeholder="2017"></label>
+        <label>Kilometerstand<input name="km" inputmode="numeric" required placeholder="120 000"></label>
+        <label>Pris (kr)<input name="price" inputmode="numeric" required placeholder="189 000"></label>
+        <label>Drivstoff
+          <select name="fuel">
+            <option value="">Velg</option>
+            <option value="bensin">Bensin</option>
+            <option value="diesel">Diesel</option>
+            <option value="elektrisk">Elektrisk</option>
+            <option value="hybrid">Hybrid / ladbar hybrid</option>
+          </select>
+        </label>
+        <label>Girkasse
+          <select name="gearbox">
+            <option value="">Velg</option>
+            <option value="automat">Automat</option>
+            <option value="manuell">Manuell</option>
+          </select>
+        </label>
+        <label>Registreringsnummer
+          <span class="row">
+            <input name="regnr" placeholder="AB12345" autocapitalize="characters">
+            <button id="svvBtn" type="button" class="secondary">Slå opp</button>
+          </span>
+        </label>
+      </div>
+      <p id="svvStatus" class="status" role="status"></p>
+      <label>Utstyr<textarea name="equipment" rows="2" placeholder="Hengerfeste, skinn, ryggekamera …"></textarea></label>
+      <label>Annonsetekst<textarea name="description" rows="5" placeholder="Lim inn beskrivelsen fra annonsen, så ser vi etter røde flagg."></textarea></label>
+      <label>Priser på lignende biler <span class="muted">(valgfritt, én per linje)</span>
+        <textarea name="comparables" rows="3" placeholder="179 000&#10;195 000&#10;185 000"></textarea>
+      </label>
+      <p class="hint">Tips: søk på FINN etter samme modell, år og km, og lim inn 3–5 priser. Det gjør prisanslaget mye bedre.</p>
+      <button type="submit" class="primary">Vurder bilen</button>
+    </form>
+
+    <section id="result" class="card" hidden></section>
+  </main>
+
+  <footer>
+    <p>Prototype. Prisanslag og svakheter er grove anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før kjøp.</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

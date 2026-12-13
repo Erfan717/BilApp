@@ -1,0 +1,15 @@
+{
+  "name": "bilapp",
+  "version": "0.1.0",
+  "description": "Prototype: vurderer om en bruktbil er et godt kjøp",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
