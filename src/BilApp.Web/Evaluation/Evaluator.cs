@@ -147,7 +147,7 @@ public static class Evaluator
         Add("warranty", "Garanti", false, car.Warranty);
         Add("importStatus", "Importstatus", false, car.ImportStatus, vehicle is not null);
         Add("sellerType", "Privatperson eller forhandler", false, car.SellerType);
-        if (isEv) Add("batteryHealth", "Batterihelse", false, car.BatteryHealth);
+        if (HasTractionBattery(car.Fuel, isEv)) Add("batteryHealth", "Batterihelse", false, car.BatteryHealth);
         Add("description", "Annonsetekst", false, car.Description);
         Add("comparables", "Priser på lignende biler", false, car.Comparables);
 
@@ -170,7 +170,7 @@ public static class Evaluator
             improvements.Add("Oppgi servicehistorikk og kilometerstand ved siste service, så blir vedlikeholdsplanen mer presis.");
         if (Status("engineVariant") == "mangler")
             improvements.Add("Oppgi motorvariant. Mange kjente feil gjelder bare enkelte motorer.");
-        if (isEv && Status("batteryHealth") == "mangler")
+        if (HasTractionBattery(car.Fuel, isEv) && Status("batteryHealth") == "mangler")
             improvements.Add("Be selger om batterirapport (SOH) og legg inn batterihelsen.");
         if (Status("previousDamage") == "mangler")
             improvements.Add("Spør om bilen har vært skadet, og legg inn svaret.");
@@ -342,7 +342,7 @@ public static class Evaluator
                 vehicle.LastApproved, svv, vehicle.LastApproved is null ? "Ingen dato i registeret." : null));
             if (deadline is { } d)
             {
-                var days = (int)Math.Round((d - now).TotalDays);
+                var days = (d.Date - now.Date).Days;
                 var (status, note) = days < 0
                     ? ("avvik", $"Fristen gikk ut for {-days} dager siden. Bilen kan ikke brukes før den er godkjent.")
                     : days < 90 ? ("advarsel", $"Fristen er om {days} dager. Avtal hvem som tar kontrollen før salget.")
@@ -364,8 +364,12 @@ public static class Evaluator
                 svv, vehicle.RegistrationStatus is { Length: > 0 } rs ? $"Registreringsstatus: {rs}." : null));
 
             // Avvik mellom annonsen og registeret.
-            if (vehicle.Year is { } regYear && Math.Abs(regYear - year) > 1)
-                discrepancies.Add(new("Årsmodell", year.ToString(CultureInfo.InvariantCulture), regYear.ToString(CultureInfo.InvariantCulture), true));
+            // Registeret gir første registreringsår, ikke årsmodell. Sen registrering (lager, import) er vanlig,
+            // så bare en bil som er registrert mer enn ett år FØR oppgitt årsmodell, er et alvorlig avvik.
+            if (vehicle.Year is { } regYear && year - regYear > 1)
+                discrepancies.Add(new("Årsmodell", year.ToString(CultureInfo.InvariantCulture), $"første gang registrert {regYear}", true));
+            else if (vehicle.Year is { } lateYear && lateYear - year > 1)
+                discrepancies.Add(new("Årsmodell", year.ToString(CultureInfo.InvariantCulture), $"første gang registrert {lateYear} (kan være sen registrering)", false));
             var carMake = ModelCatalog.NormalizeMake(car.Make);
             if (!string.IsNullOrWhiteSpace(vehicle.Make) && carMake.Length >= 3 &&
                 !vehicle.Make.ToLowerInvariant().Contains(carMake[..3]))
@@ -439,7 +443,7 @@ public static class Evaluator
                 else if (k > 180_000) { s -= 1; relParts.Add("Høy kilometerstand gir mer slitasje."); }
             }
             if (car.KmPerYear is > 25_000) { s -= 0.5; relParts.Add("Svært mye kjørt per år."); }
-            if (car.Fuel == "elektrisk" && Parsing.ToNumber(input.BatteryHealth) is { } soh and > 0 and <= 100)
+            if (HasTractionBattery(car.Fuel, car.Fuel == "elektrisk") && Parsing.ToNumber(input.BatteryHealth) is { } soh and > 0 and <= 100)
             {
                 if (soh < 80) { s -= 1.5; relParts.Add($"Batterihelse {soh} % er lav."); }
                 else if (soh >= 90) { s += 0.5; relParts.Add($"Batterihelse {soh} % er god."); }
@@ -588,8 +592,10 @@ public static class Evaluator
 
         // Anbefalingene tar utgangspunkt i det laveste av annonsepris og markedsverdi.
         var basis = Math.Min(car.Price, price.MarketValue);
-        var target = Fmt.RoundTo(car.Price <= price.MarketValue ? basis * 0.98 : basis, 1000);
-        var max = Math.Max(target, Fmt.RoundTo(Math.Min(car.Price, price.High), 1000));
+        // Avrunding skal aldri gi en anbefaling over annonseprisen.
+        var target = Math.Min(basis, Fmt.RoundTo(car.Price <= price.MarketValue ? basis * 0.98 : basis, 1000));
+        var maxBasis = Math.Min(car.Price, price.High);
+        var max = Math.Max(target, Math.Min(maxBasis, Fmt.RoundTo(maxBasis, 1000)));
         var start = Math.Min(target, Fmt.RoundTo(target * 0.92, 1000));
         var saving = Math.Max(0, car.Price - target);
 
@@ -621,6 +627,9 @@ public static class Evaluator
 
     private static bool SamePlate(string? a, string? b) =>
         NormalizePlate(a).Length > 0 && NormalizePlate(a) == NormalizePlate(b);
+
+    /// <summary>Elbiler og hybrider har drivbatteri der batterihelse (SOH) betyr noe.</summary>
+    private static bool HasTractionBattery(string? fuel, bool isEv) => isEv || Parsing.NormalizeFuel(fuel) == "hybrid";
 
     private static bool IsYes(string? s) => s?.Trim().ToLowerInvariant() is "ja" or "yes" or "true";
     private static bool IsNo(string? s) => s?.Trim().ToLowerInvariant() is "nei" or "no" or "false";

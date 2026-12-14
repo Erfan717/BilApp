@@ -55,7 +55,19 @@ public static class Maintenance
                 _ => null,
             };
             var item = Next(rule, km, ageYears, kmPerMonth, doneKm);
-            if (item is not null) items.Add(item);
+            if (item is null) continue;
+            items.Add(item);
+
+            // Gjentakelser innen 24 måneder, f.eks. årlig service som forfaller både i år og neste år.
+            var every = Interval(rule, kmPerMonth);
+            if (item.DueInMonths is not { } first || every is not { } step) continue;
+            var n = 1;
+            for (var due = first + step; due <= 24; due += step, n++)
+            {
+                var dueKm = item.DueKm is { } dk && rule.IntervalKm is { } ik ? dk + n * ik : (int?)null;
+                var when = $"Om ca. {due} måneder" + (dueKm is { } x ? $" (ca. {Fmt.Km(x)})" : "");
+                items.Add(item with { When = when, DueKm = dueKm, DueInMonths = due, Basis = $"Gjentas etter ca. {step} måneder. {item.Basis}" });
+            }
         }
 
         // EU-kontroll: fristen fra Vegvesen hvis vi har den, ellers annethvert år for biler eldre enn fire år.
@@ -144,6 +156,20 @@ public static class Maintenance
         };
         if (dueKm is { } dk) when += $" (ca. {Fmt.Km(dk)})";
         return new MaintenanceItem(rule.Title, when, dueKm, due, rule.CostLow, rule.CostHigh, status, basis);
+    }
+
+    /// <summary>Måneder mellom hver gang: det som kommer først av km- og tidsintervallet.</summary>
+    private static int? Interval(Rule rule, double kmPerMonth)
+    {
+        int? byKm = rule.IntervalKm is { } ik && kmPerMonth > 0 ? (int)Math.Round(ik / kmPerMonth) : null;
+        var months = (byKm, rule.IntervalMonths) switch
+        {
+            (null, null) => (int?)null,
+            (null, var t) => t,
+            (var k, null) => k,
+            (var k, var t) => Math.Min(k!.Value, t!.Value),
+        };
+        return months is > 0 ? months : null;
     }
 
     /// <summary>Lav ende tar bare med det som ikke er betinget; høy ende tar med alt.</summary>

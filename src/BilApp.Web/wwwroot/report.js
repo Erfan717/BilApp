@@ -217,7 +217,7 @@ function maintenance(m) {
       <thead><tr><th scope="col">Hva</th><th scope="col">Når</th><th scope="col">Pris</th><th scope="col">Status</th><th scope="col">Grunnlag</th></tr></thead>
       <tbody>${rows(items)}</tbody>
     </table></div>` : `<p class="muted">${esc(caption)}: ingenting planlagt.</p>`;
-  const later = m.next24Months.filter((i) => !m.next12Months.includes(i) && !m.next12Months.some((n) => n.title === i.title));
+  const later = m.next24Months.filter((i) => i.dueInMonths != null && i.dueInMonths > 12);
   return section('vedlikehold', 'Vedlikeholdskostnader', `
     <dl class="figures">
       <div><dt>Neste 12 måneder</dt><dd>${kr(m.total12[0])}–${kr(m.total12[1])}</dd></div>

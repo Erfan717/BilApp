@@ -244,4 +244,67 @@ public class EvaluatorTests
     [Fact]
     public void LeserLignendePriser() =>
         Assert.Equal([100000, 120000, 90000, 189000], Parsing.ParseComparables("100 000\n120.000; 90000 kr\n189 000,-"));
+
+    // --- Funn fra kodegjennomgang ----------------------------------------------
+
+    [Fact]
+    public void AarligServiceTellesToGangerPaaToAar()
+    {
+        var car = new CarInput { Make = "Toyota", Model = "RAV4", Year = "2020", Km = "60000", Price = "250000", Fuel = "bensin", Gearbox = "manuell", LastServiceKm = "55000" };
+        var m = Evaluator.Evaluate(car, Now).Maintenance!;
+        var services = m.Next24Months.Where(i => i.Title == "Ordinær service").ToList();
+        Assert.True(services.Count >= 2, $"fant {services.Count}");
+        Assert.Contains(services, i => i.DueInMonths > 12);
+        Assert.True(m.Total24[1] > m.Total12[1]);
+    }
+
+    [Theory]
+    [InlineData("Forskudd kreves ikke. Pen bil.", false)]
+    [InlineData("Forskudd kreves før visning.", true)]
+    public void SvindelkrevesBekreftendeFormulering(string text, bool fraud)
+    {
+        var r = Evaluator.Evaluate(Rav4 with { Description = text }, Now);
+        Assert.Equal(fraud, r.Score!.Total <= 2.9);
+    }
+
+    [Fact]
+    public void NektelseEtterSetningsslutteBlirIkkeBrukt() =>
+        Assert.Single(RedFlags.Find("Selges som den står. Ikke EU-godkjent.").Flags, f => f.Text.StartsWith("«Selges"));
+
+    [Fact]
+    public void SenRegistreringErIkkeAlvorligAvvik()
+    {
+        var car = Rav4 with { Year = "2021", Regnr = "AB12345", Vehicle = new VehicleInfo { Regnr = "AB12345", Year = 2023 } };
+        var r = Evaluator.Evaluate(car, Now);
+        Assert.DoesNotContain(r.History!.Discrepancies, d => d.Serious);
+        Assert.Empty(r.Score!.Overrides);
+    }
+
+    [Fact]
+    public void EuFristIDagErIkkeUtlopt()
+    {
+        var car = Rav4 with { Regnr = "AB12345", Vehicle = new VehicleInfo { Regnr = "AB12345", InspectionDeadline = "2026-12-13" } };
+        var r = Evaluator.Evaluate(car, Now);
+        Assert.NotEqual("avvik", r.History!.Checks.First(c => c.Key == "eu-frist").Status);
+    }
+
+    [Theory]
+    [InlineData("149 900")]
+    [InlineData("99 400")]
+    public void AnbefalingerErAldriOverAnnonsepris(string price)
+    {
+        var r = Evaluator.Evaluate(Rav4 with { Price = price, Year = "2012", Km = "200000", Comparables = price + "\n" + price + "\n" + price }, Now);
+        Assert.True(r.Negotiation!.MaxPrice <= r.Price!.AskingPrice);
+        Assert.True(r.Negotiation.TargetPrice <= r.Price.AskingPrice);
+    }
+
+    [Fact]
+    public void BatterihelseBrukesForLadbarHybrid()
+    {
+        var phev = new CarInput { Make = "Volvo", Model = "XC60 T8", Year = "2019", Km = "90000", Price = "350000", Fuel = "hybrid", Gearbox = "automat" };
+        var without = Evaluator.Evaluate(phev, Now);
+        var low = Evaluator.Evaluate(phev with { BatteryHealth = "70" }, Now);
+        Assert.Contains(low.Quality!.Fields, f => f.Key == "batteryHealth" && f.Status == "oppgitt");
+        Assert.True(low.Score!.Categories.First(c => c.Key == "driftssikkerhet").Score < without.Score!.Categories.First(c => c.Key == "driftssikkerhet").Score);
+    }
 }

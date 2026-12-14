@@ -58,6 +58,10 @@ public static partial class RedFlags
         new(new(@"\bgaranti\b|bruktbilgaranti", Opts), 0.25, "Garanti er nevnt."),
     ];
 
+    // «Forskudd kreves ikke», «lekker ikke» o.l.: nektelse rett etter treffet.
+    [GeneratedRegex(@"^[^\S\n]*([^\s.!?,]+[^\S\n]+)?(ikke|aldri)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex TrailingNegation();
+
     // «ingen rust», «ikke skadet» o.l. skal ikke gi rødt flagg.
     [GeneratedRegex(@"(ingen|uten|ikke|aldri|fri for|null)\s+(\S+\s+)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Negation();
@@ -87,7 +91,8 @@ public static partial class RedFlags
         {
             if (rule.NoNegation) return m;
             var start = Math.Max(0, m.Index - 20);
-            if (!Negation().IsMatch(text[start..m.Index])) return m;
+            var end = Math.Min(text.Length, m.Index + m.Length + 20);
+            if (!Negation().IsMatch(text[start..m.Index]) && !TrailingNegation().IsMatch(text[(m.Index + m.Length)..end])) return m;
         }
         return null;
     }
