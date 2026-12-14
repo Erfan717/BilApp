@@ -85,6 +85,62 @@
         </div>
         <p id="svvStatus" class="status" role="status" aria-live="polite"></p>
 
+        <details class="more-fields" id="flere">
+          <summary>Flere opplysninger <span class="muted">(anbefalt, gjør vurderingen sikrere)</span></summary>
+          <div class="grid">
+            <label>Motorvariant<input name="engineVariant" placeholder="1.4 TSI"></label>
+            <label>Hestekrefter<input name="horsepower" inputmode="numeric" placeholder="125"></label>
+            <label>Drivhjul
+              <select name="drive">
+                <option value="">Ukjent</option>
+                <option value="forhjul">Forhjulsdrift</option>
+                <option value="bakhjul">Bakhjulsdrift</option>
+                <option value="firehjul">Firehjulsdrift</option>
+              </select>
+            </label>
+            <label>Utstyrsnivå<input name="trim" placeholder="Highline"></label>
+            <label>Servicehistorikk
+              <select name="serviceHistory">
+                <option value="">Ukjent</option>
+                <option value="full">Full, dokumentert</option>
+                <option value="delvis">Delvis</option>
+                <option value="ingen">Ingen</option>
+              </select>
+            </label>
+            <label>Km ved siste service<span class="suffix-wrap"><input name="lastServiceKm" inputmode="numeric" placeholder="110 000"><span class="suffix">km</span></span></label>
+            <label>Km da registerreim ble byttet<span class="suffix-wrap"><input name="timingBeltKm" inputmode="numeric" placeholder="Hvis motoren har reim"><span class="suffix">km</span></span></label>
+            <label>Tidligere skader
+              <select name="previousDamage">
+                <option value="">Ukjent</option>
+                <option value="nei">Nei</option>
+                <option value="ja">Ja</option>
+              </select>
+            </label>
+            <label>Garanti
+              <select name="warranty">
+                <option value="">Ukjent</option>
+                <option value="ja">Ja</option>
+                <option value="nei">Nei</option>
+              </select>
+            </label>
+            <label>Importstatus
+              <select name="importStatus">
+                <option value="">Ukjent</option>
+                <option value="norsk">Norskregistrert fra ny</option>
+                <option value="importert">Bruktimportert</option>
+              </select>
+            </label>
+            <label>Selger
+              <select name="sellerType">
+                <option value="">Ukjent</option>
+                <option value="privat">Privatperson</option>
+                <option value="forhandler">Forhandler</option>
+              </select>
+            </label>
+            <label>Batterihelse (SOH) <span class="muted">elbil/ladbar hybrid</span><span class="suffix-wrap"><input name="batteryHealth" inputmode="numeric" placeholder="92"><span class="suffix">%</span></span></label>
+          </div>
+        </details>
+
         <div class="card-head">
           <h2><span class="step">2</span>Annonsen</h2>
           <p class="hint">Vi ser etter røde flagg som «selges som den står» eller manglende servicehistorikk.</p>

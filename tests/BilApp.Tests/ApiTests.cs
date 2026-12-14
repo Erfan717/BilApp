@@ -93,7 +93,7 @@ public class ApiTests : IClassFixture<ApiTests.Factory>
         Assert.Equal(HttpStatusCode.OK, eval.StatusCode);
         var body = await eval.Content.ReadFromJsonAsync<Evaluation>();
         Assert.True(body!.Ok);
-        Assert.InRange(body.Score, 1, 10);
+        Assert.InRange(body.Score!.Total, 1, 10);
     }
 
     [Fact]
@@ -111,5 +111,6 @@ public class ApiTests : IClassFixture<ApiTests.Factory>
     }
 
     private sealed record Me(bool LoggedIn, string? Email);
-    private sealed record Evaluation(bool Ok, int Score);
+    private sealed record Evaluation(bool Ok, ScoreDto? Score);
+    private sealed record ScoreDto(double Total);
 }

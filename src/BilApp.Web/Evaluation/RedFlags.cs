@@ -2,13 +2,14 @@ using System.Text.RegularExpressions;
 
 namespace BilApp.Web.Evaluation;
 
-public sealed record RedFlag(string Text, string? Tip, double Weight, string Match);
-public sealed record PositiveSign(string Text, double Weight);
+/// <param name="Category">«teknisk», «historikk», «tilstand» eller «svindel». Styrer hvilken del av poengsummen flagget påvirker.</param>
+public sealed record RedFlag(string Text, string? Tip, double Weight, string Match, string Category, string Question, int Index);
+public sealed record PositiveSign(string Text, double Weight, int Index);
 
 /// <summary>Ser etter røde flagg og positive tegn i annonseteksten.</summary>
 public static partial class RedFlags
 {
-    private sealed record Rule(Regex Pattern, double Weight, string Text, string? Tip = null, bool NoNegation = false);
+    private sealed record Rule(Regex Pattern, double Weight, string Text, string? Tip = null, bool NoNegation = false, string Category = "tilstand", string Question = "Kan du fortelle mer om dette, og finnes det dokumentasjon?");
 
     private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
@@ -16,30 +17,36 @@ public static partial class RedFlags
     [
         new(new(@"selges som (den|han|hun) står|som den står og går|som beskrevet uten garanti", Opts), 1,
             "«Selges som den står»: selger prøver å begrense ansvaret for feil.",
-            "«Selges som den står» betyr ikke at du mister alle rettigheter, men det blir vanskeligere å reklamere. Krev tilstandstest før kjøp."),
+            "«Selges som den står» betyr ikke at du mister alle rettigheter, men det blir vanskeligere å reklamere. Krev tilstandstest før kjøp.",
+            Question: "Hvilke feil og mangler kjenner du til? Er det greit at jeg tar en tilstandstest før kjøp?"),
         new(new(@"(mangler|ingen|uten|ukjent|mistet)\s+(\S+\s+)?(service[a-zæøå]*|historikk)|service(hefte|historikk)\s+(mangler|finnes ikke)", Opts), 1.5,
             "Servicehistorikk mangler eller er ukjent.",
             "Uten servicehistorikk vet du ikke hvordan bilen er tatt vare på. Det rettferdiggjør et klart lavere bud.",
-            NoNegation: true),
+            NoNegation: true, Category: "historikk", Question: "Finnes det kvitteringer eller utskrift fra verksted for servicene som er gjort?"),
         new(new(@"motorlampe|motorlys|varsellampe|feilkode|lyser (på|i) dashbord", Opts), 1.5,
             "Varsellampe eller feilkode er nevnt.",
-            "Varsellampe/feilkode er nevnt. Be om en feilkodeavlesning før du byr."),
-        new(new(@"starter ikke|start(er)? dårlig|går ikke", Opts), 2, "Bilen starter dårlig eller ikke."),
+            "Varsellampe/feilkode er nevnt. Be om en feilkodeavlesning før du byr.",
+            Category: "teknisk", Question: "Hvilken feilkode gir varsellampen, og har et verksted sett på den?"),
+        new(new(@"starter ikke|start(er)? dårlig|går ikke", Opts), 2, "Bilen starter dårlig eller ikke.", Category: "teknisk", Question: "Hva er årsaken til startproblemene, og er det undersøkt av verksted?"),
         new(new(@"\brust(?!fri|beskytt|behandl|sikr)", Opts), 1, "Rust er nevnt.",
-            "Rust er nevnt. Se under bilen og i hjulbuer, og trekk fra kostnaden for utbedring."),
+            "Rust er nevnt. Se under bilen og i hjulbuer, og trekk fra kostnaden for utbedring.",
+            Question: "Hvor er rusten, og er den vurdert av et verksted?"),
         new(new(@"kollisjon|kolisjon|skadet|skade på|bulk|ulykke|kondemn", Opts), 1, "Skade eller kollisjon er nevnt.",
-            "Spør hvordan skaden er reparert, og om det finnes verkstedsdokumentasjon."),
-        new(new(@"lyd fra|rare lyder|ulyd|banking|bank i|rasling|ralling", Opts), 1, "Uvanlige lyder er nevnt."),
-        new(new(@"hakker|rykker|sluring|slurer|girkasse(n)? (har|må|er)", Opts), 1.5, "Mulige problemer med girkasse eller clutch."),
-        new(new(@"lekk|lekker|oljesøl|svetter olje", Opts), 1, "Lekkasje er nevnt."),
+            "Spør hvordan skaden er reparert, og om det finnes verkstedsdokumentasjon.",
+            Category: "historikk", Question: "Hva ble skadet, hvem reparerte det, og kan jeg se dokumentasjonen?"),
+        new(new(@"lyd fra|rare lyder|ulyd|banking|bank i|rasling|ralling", Opts), 1, "Uvanlige lyder er nevnt.", Category: "teknisk", Question: "Når høres lyden, og er den undersøkt av verksted?"),
+        new(new(@"hakker|rykker|sluring|slurer|girkasse(n)? (har|må|er)", Opts), 1.5, "Mulige problemer med girkasse eller clutch.", Category: "teknisk", Question: "Er girkassen eller clutchen undersøkt, og hva ble konklusjonen?"),
+        new(new(@"lekk|lekker|oljesøl|svetter olje", Opts), 1, "Lekkasje er nevnt.", Category: "teknisk", Question: "Hva lekker, og er det reparert?"),
         new(new(@"ikke eu-?godkjent|må (eu-?)?kontrolleres|ikke godkjent (på )?eu|eu-?kontroll (gått ut|utløpt)|avskiltet", Opts), 1,
-            "Bilen er ikke EU-godkjent eller er avskiltet."),
+            "Bilen er ikke EU-godkjent eller er avskiltet.", Category: "historikk", Question: "Hvorfor er bilen ikke godkjent, og hva må til for å få den godkjent?"),
         new(new(@"registerreim (må|bør|skal) (byttes|skiftes)|ikke byttet registerreim", Opts), 0.75,
-            "Registerreim må byttes snart.", "Registerreimbytte koster ofte flere tusen kroner. Trekk det fra budet."),
-        new(new(@"\bdefekt|fungerer ikke|virker ikke|må fikses|trenger reparasjon", Opts), 1, "Noe er defekt eller virker ikke."),
+            "Registerreim må byttes snart.", "Registerreimbytte koster ofte flere tusen kroner. Trekk det fra budet.",
+            Category: "teknisk", Question: "Ved hvilken kilometerstand ble registerreimen sist byttet?"),
+        new(new(@"\bdefekt|fungerer ikke|virker ikke|må fikses|trenger reparasjon", Opts), 1, "Noe er defekt eller virker ikke.", Category: "teknisk", Question: "Hva er defekt, og hva vil det koste å fikse?"),
         new(new(@"kun kontant|forskudd|betal(ing)? (før|på forhånd)|sendes fra utlandet", Opts), 2,
             "Uvanlige betalingsvilkår. Vær obs på svindel.",
-            "Betal aldri på forskudd før du har sett bilen og fått papirene. Bruk en trygg betalingsløsning."),
+            "Betal aldri på forskudd før du har sett bilen og fått papirene. Bruk en trygg betalingsløsning.",
+            Category: "svindel", Question: "Kan vi gjøre opp med en trygg betalingsløsning når jeg har sett bilen og papirene?"),
     ];
 
     private static readonly Rule[] Positives =
@@ -64,22 +71,23 @@ public static partial class RedFlags
         foreach (var rule in Flags)
         {
             var match = FirstUnnegatedMatch(text, rule);
-            if (match is not null) flags.Add(new RedFlag(rule.Text, rule.Tip, rule.Weight, match));
+            if (match is not null) flags.Add(new RedFlag(rule.Text, rule.Tip, rule.Weight, match.Value, rule.Category, rule.Question, match.Index));
         }
         foreach (var rule in Positives)
         {
-            if (rule.Pattern.IsMatch(text)) positives.Add(new PositiveSign(rule.Text, rule.Weight));
+            var m = rule.Pattern.Match(text);
+            if (m.Success) positives.Add(new PositiveSign(rule.Text, rule.Weight, m.Index));
         }
         return (flags, positives);
     }
 
-    private static string? FirstUnnegatedMatch(string text, Rule rule)
+    private static Match? FirstUnnegatedMatch(string text, Rule rule)
     {
         foreach (Match m in rule.Pattern.Matches(text))
         {
-            if (rule.NoNegation) return m.Value;
+            if (rule.NoNegation) return m;
             var start = Math.Max(0, m.Index - 20);
-            if (!Negation().IsMatch(text[start..m.Index])) return m.Value;
+            if (!Negation().IsMatch(text[start..m.Index])) return m;
         }
         return null;
     }
