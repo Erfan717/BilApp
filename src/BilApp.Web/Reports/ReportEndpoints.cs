@@ -50,6 +50,7 @@ public static class ReportEndpoints
                 ReportJson = JsonSerializer.Serialize(report, options),
             };
             db.Reports.Add(saved);
+            db.Assessments.Add(new Assessment { Id = Guid.NewGuid(), UserId = userId, CreatedAt = saved.CreatedAt });
             await db.SaveChangesAsync(ct);
             return Results.Ok(report with { Id = saved.Id });
         });
@@ -103,7 +104,7 @@ public static class ReportEndpoints
     {
         var now = DateTime.UtcNow;
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var used = (await db.Reports.Where(r => r.UserId == userId).Select(r => r.CreatedAt).ToListAsync(ct))
+        var used = (await db.Assessments.Where(a => a.UserId == userId).Select(a => a.CreatedAt).ToListAsync(ct))
             .Count(d => d >= monthStart);
         return new BillingStatus(used, options.FreeReportsPerMonth, Math.Max(0, options.FreeReportsPerMonth - used),
             options.Enforce, payment?.IsConfigured ?? false);
