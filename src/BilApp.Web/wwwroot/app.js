@@ -152,7 +152,6 @@ document.getElementById('svvBtn').addEventListener('click', async (ev) => {
       if (!form.elements.year.value) setField('year', vehicle.year);
       if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
       if (!form.elements.gearbox.value) setField('gearbox', vehicle.gearbox);
-      if (!form.elements.importStatus.value) setField('importStatus', vehicle.imported ? 'importert' : 'norsk');
       if (!form.elements.horsepower.value && vehicle.horsepower) setField('horsepower', vehicle.horsepower);
       updateChecklist();
       const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
