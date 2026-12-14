@@ -13,7 +13,7 @@ async function load() {
   try {
     const data = await call('GET', `/api/reports/${encodeURIComponent(id)}`);
     status.textContent = '';
-    renderReport(document.getElementById('report'), data.report);
+    renderReport(document.getElementById('report'), { ...data.report, id: data.id });
     document.title = `${data.report.car.make} ${data.report.car.model} – BilApp`;
     actions.hidden = false;
   } catch (e) {

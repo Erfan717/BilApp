@@ -283,8 +283,56 @@ function negotiation(n, p) {
     <textarea id="seller-message" rows="12">${esc(n.sellerMessage)}</textarea>
     <div class="row">
       <button type="button" class="btn secondary" id="copy-message">Kopier meldingen</button>
+      <button type="button" class="btn ghost" id="ai-message" data-ai hidden>Gjør meldingen mer naturlig (AI)</button>
       <span id="copy-status" role="status" class="status"></span>
     </div>`);
+}
+
+let mePromise;
+const me = () => (mePromise ??= fetch('/api/me', { credentials: 'same-origin' }).then((x) => x.json()).catch(() => ({})));
+
+async function postAi(path, body) {
+  const res = await fetch(path, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Feil (${res.status})`);
+  return data.text;
+}
+
+// AI-knappene vises bare når AI er slått på og rapporten er lagret (AI leser rapporten fra serveren).
+async function mountAi(root, r) {
+  if (!r.id || !(await me()).aiEnabled) return;
+  root.querySelectorAll('[data-ai]').forEach((el) => { el.hidden = false; });
+  const explainBtn = root.querySelector('#ai-explain');
+  const out = root.querySelector('#ai-explain-text');
+  explainBtn.addEventListener('click', async () => {
+    explainBtn.disabled = true;
+    out.textContent = 'Skriver forklaring …';
+    try {
+      out.textContent = await postAi('/api/ai/explain', { reportId: r.id });
+    } catch (e) {
+      out.textContent = e.message;
+    } finally {
+      explainBtn.disabled = false;
+    }
+  });
+  const msgBtn = root.querySelector('#ai-message');
+  const field = root.querySelector('#seller-message');
+  const status = root.querySelector('#copy-status');
+  msgBtn.addEventListener('click', async () => {
+    msgBtn.disabled = true;
+    status.textContent = 'Skriver om meldingen …';
+    try {
+      field.value = await postAi('/api/ai/seller-message', { reportId: r.id, draft: field.value });
+      status.textContent = 'Meldingen er skrevet om. Les gjennom før du sender.';
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      msgBtn.disabled = false;
+    }
+  });
 }
 
 /** Tegner rapporten i <paramref name="root"/>. Returnerer ingenting; knapper kobles til her. */
@@ -297,6 +345,12 @@ export function renderReport(root, r) {
         <a href="#r-feil">Kjente feil</a> <a href="#r-vedlikehold">Vedlikehold</a> <a href="#r-historikk">Historikk</a>
         <a href="#r-annonse">Annonsetekst</a> <a href="#r-forhandling">Forhandling</a> <a href="#r-data">Datagrunnlag</a>
       </nav>
+      <section class="report-section ai-explain" id="r-ai" aria-labelledby="r-ai-h" data-ai hidden>
+        <h2 class="section-title" id="r-ai-h">Forklaring i vanlig språk</h2>
+        <p class="hint">Skrevet av AI ut fra tallene over. AI regner ikke ut noe selv, og svar med tall som ikke står i rapporten, blir forkastet.</p>
+        <button type="button" class="btn secondary" id="ai-explain">Forklar rapporten</button>
+        <p id="ai-explain-text" class="ai-text" role="status" aria-live="polite"></p>
+      </section>
       ${scoreBreakdown(r.score)}
       ${price(r.price)}
       ${depreciation(r.depreciation)}
@@ -324,6 +378,7 @@ export function renderReport(root, r) {
       status.textContent = 'Merk teksten og kopier den selv.';
     }
   });
+  mountAi(root, r);
   // Fyll måleren etter at den er tegnet, så animasjonen synes.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const bar = root.querySelector('.gauge .bar');

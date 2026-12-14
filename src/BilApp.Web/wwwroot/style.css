@@ -399,3 +399,4 @@ output[for="bid"] { display: block; font-weight: 600; font-size: 1.22rem; color:
   .card { margin: 0; box-shadow: none; }
   a { color: inherit; text-decoration: none; }
 }
+.ai-text { white-space: pre-line; }

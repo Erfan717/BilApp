@@ -76,6 +76,17 @@ API-ene for vurdering, FINN og Vegvesen krever innlogging.
   Bruken telles (`Billing:FreeReportsPerMonth`, standard 3), men stoppes bare når `Billing:Enforce=true`.
 - Nye tabeller lages ved oppstart i `AppDbContext.EnsureSchema()`. Bytt til EF-migreringer før lansering.
 
+## AI
+
+AI ligger bak `IAiService` (`Ai/`). OpenAI brukes når `OPENAI_API_KEY` er satt; ellers er AI av og alt annet virker.
+AI regner aldri ut tall: pris, verditap, poeng og kostnader kommer fra `Evaluator`. AI brukes til
+
+- å finne ordrette sitater i annonseteksten (sitater som ikke står i teksten, avvises),
+- å forklare en lagret rapport i vanlig språk (`/api/ai/explain`),
+- å gjøre meldingen til selger mer naturlig (`/api/ai/seller-message`).
+
+`NumberGuard` forkaster svar som inneholder tall som ikke finnes i grunnlaget AI fikk. Modell velges med `OpenAI:Model`.
+
 ## Datakilder og begrensninger
 
 | Kilde | Status |

@@ -1,3 +1,4 @@
+using BilApp.Web.Ai;
 using BilApp.Web.Auth;
 using BilApp.Web.Billing;
 using BilApp.Web.Reports;
@@ -56,7 +57,11 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.AddHttpClient<FinnClient>(c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<VegvesenClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
-builder.Services.AddHttpClient<AdReader>(c => c.Timeout = TimeSpan.FromSeconds(35));
+// AI (forklaringer og tekst, aldri tall). OpenAI når OPENAI_API_KEY er satt, ellers av.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OPENAI_API_KEY"]))
+    builder.Services.AddHttpClient<IAiService, OpenAiService>(c => c.Timeout = TimeSpan.FromSeconds(35));
+else
+    builder.Services.AddSingleton<IAiService, DisabledAiService>();
 // Heftelser og kilometerhistorikk krever avtaler vi ikke har ennå. Byttes ut når tilgangen er på plass.
 builder.Services.AddSingleton<ILienRegistry, NotConfiguredLienRegistry>();
 builder.Services.AddSingleton<IOdometerHistory, NotConfiguredOdometerHistory>();
@@ -128,7 +133,7 @@ var finnEnabled = app.Configuration.GetValue<bool>("Finn:Enabled");
 var googleEnabled = AccountEndpoints.GoogleEnabled(app.Configuration);
 var emailEnabled = app.Configuration.GetValue<bool>("Email:Enabled");
 api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
-    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = !string.IsNullOrWhiteSpace(app.Configuration["OPENAI_API_KEY"]), googleEnabled, emailEnabled, email = ctx.User.Identity.Name })
+    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = app.Services.GetRequiredService<IAiService>().Enabled, googleEnabled, emailEnabled, email = ctx.User.Identity.Name })
     : Results.Ok(new { loggedIn = false, googleEnabled, emailEnabled, email = (string?)null }));
 
 api.MapAccount(app.Configuration);
@@ -137,8 +142,24 @@ var secured = api.MapGroup("").RequireAuthorization();
 
 secured.MapReports();
 
-secured.MapPost("/ad-review", async (AdRequest req, AdReader reader, CancellationToken ct) =>
-    await Guard(async () => Results.Ok(await reader.ReadAsync(req.Description, ct))));
+secured.MapPost("/ad-review", async (AdRequest req, IAiService ai, CancellationToken ct) =>
+    await Guard(async () => Results.Ok(await ai.ReviewAdAsync(req.Description, ct))));
+
+secured.MapPost("/ai/explain", async (AiReportRequest req, HttpContext ctx, AppDbContext db, IAiService ai, CancellationToken ct) =>
+    await Guard(async () =>
+    {
+        var report = await ReportEndpoints.LoadAsync(db, ctx, req.ReportId, ct);
+        return report is null ? Results.NotFound(new { error = "Fant ikke rapporten." })
+            : Results.Ok(new { text = await ai.ExplainReportAsync(report, ct) });
+    }));
+
+secured.MapPost("/ai/seller-message", async (AiReportRequest req, HttpContext ctx, AppDbContext db, IAiService ai, CancellationToken ct) =>
+    await Guard(async () =>
+    {
+        var report = await ReportEndpoints.LoadAsync(db, ctx, req.ReportId, ct);
+        return report is null ? Results.NotFound(new { error = "Fant ikke rapporten." })
+            : Results.Ok(new { text = await ai.PolishSellerMessageAsync(report, req.Draft ?? "", ct) });
+    }));
 
 secured.MapPost("/finn", async (UrlRequest req, FinnClient finn, CancellationToken ct) =>
     finnEnabled
@@ -177,6 +198,7 @@ static void EnsureDataDirectory(string connectionString)
 }
 
 public sealed record UrlRequest(string? Url);
+public sealed record AiReportRequest(Guid ReportId, string? Draft);
 public sealed record RegnrRequest(string? Regnr);
 public sealed record PageRoute(string File, bool RequiresLogin = false, string? RedirectIfLoggedIn = null);
 
