@@ -1,4 +1,6 @@
 using BilApp.Web.Auth;
+using BilApp.Web.Billing;
+using BilApp.Web.Reports;
 using BilApp.Web.Evaluation;
 using BilApp.Web.Sources;
 using Microsoft.AspNetCore.Identity;
@@ -22,6 +24,21 @@ builder.Services.AddIdentityApiEndpoints<IdentityUser>(o =>
         o.Lockout.MaxFailedAccessAttempts = 5;
     })
     .AddEntityFrameworkStores<AppDbContext>();
+// Sjekk innloggingen mot databasen ved hver forespørsel, så slettede kontoer og byttede passord logges ut med en gang.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero);
+// Ingen e-posttjeneste ennå: lenker for nytt passord skrives til loggen.
+builder.Services.AddSingleton<IEmailSender<IdentityUser>, LoggingEmailSender>();
+// Google-innlogging slås på når klient-id og hemmelighet er satt (Authentication:Google:ClientId / ClientSecret).
+if (AccountEndpoints.GoogleEnabled(builder.Configuration))
+{
+    builder.Services.AddAuthentication().AddGoogle(AccountEndpoints.GoogleScheme, o =>
+    {
+        o.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
+        o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+        o.SignInScheme = IdentityConstants.ExternalScheme;
+        o.CallbackPath = "/api/auth/google/callback";
+    });
+}
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.Cookie.Name = "bilapp.auth";
@@ -43,6 +60,11 @@ builder.Services.AddHttpClient<AdReader>(c => c.Timeout = TimeSpan.FromSeconds(3
 // Heftelser og kilometerhistorikk krever avtaler vi ikke har ennå. Byttes ut når tilgangen er på plass.
 builder.Services.AddSingleton<ILienRegistry, NotConfiguredLienRegistry>();
 builder.Services.AddSingleton<IOdometerHistory, NotConfiguredOdometerHistory>();
+
+// --- Betaling ----------------------------------------------------------------
+// Ingen betalingsleverandør er valgt. Bytt ut NotConfiguredPaymentProvider når det er bestemt.
+builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection("Billing"));
+builder.Services.AddSingleton<IPaymentProvider, NotConfiguredPaymentProvider>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
@@ -50,7 +72,7 @@ var app = builder.Build();
 // Prototypen oppretter databasen selv. Når modellen begynner å endre seg, bør vi gå over til EF-migreringer.
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().EnsureSchema();
 }
 
 app.UseExceptionHandler(new ExceptionHandlerOptions
@@ -70,7 +92,7 @@ app.Use(async (ctx, next) =>
     {
         if (page.RequiresLogin && ctx.User.Identity?.IsAuthenticated != true)
         {
-            ctx.Response.Redirect($"/logg-inn?retur={Uri.EscapeDataString(path)}");
+            ctx.Response.Redirect($"/logg-inn?retur={Uri.EscapeDataString(path + ctx.Request.QueryString)}");
             return;
         }
         if (page.RedirectIfLoggedIn is { } target && ctx.User.Identity?.IsAuthenticated == true)
@@ -103,17 +125,17 @@ api.MapPost("/auth/logout", async (SignInManager<IdentityUser> signIn) =>
 });
 
 var finnEnabled = app.Configuration.GetValue<bool>("Finn:Enabled");
+var googleEnabled = AccountEndpoints.GoogleEnabled(app.Configuration);
+var emailEnabled = app.Configuration.GetValue<bool>("Email:Enabled");
 api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
-    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = !string.IsNullOrWhiteSpace(app.Configuration["OPENAI_API_KEY"]), email = ctx.User.Identity.Name })
-    : Results.Ok(new { loggedIn = false, email = (string?)null }));
+    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = !string.IsNullOrWhiteSpace(app.Configuration["OPENAI_API_KEY"]), googleEnabled, emailEnabled, email = ctx.User.Identity.Name })
+    : Results.Ok(new { loggedIn = false, googleEnabled, emailEnabled, email = (string?)null }));
+
+api.MapAccount(app.Configuration);
 
 var secured = api.MapGroup("").RequireAuthorization();
 
-secured.MapPost("/evaluate", async (CarInput car, ILienRegistry liens, IOdometerHistory odometer, CancellationToken ct) =>
-{
-    var checks = await ExternalChecks.RunAsync(car, liens, odometer, ct);
-    return Results.Ok(Evaluator.Evaluate(car, DateTime.Now, checks));
-});
+secured.MapReports();
 
 secured.MapPost("/ad-review", async (AdRequest req, AdReader reader, CancellationToken ct) =>
     await Guard(async () => Results.Ok(await reader.ReadAsync(req.Description, ct))));
@@ -166,5 +188,10 @@ public partial class Program
         ["/priser"] = new("/priser.html"),
         ["/logg-inn"] = new("/logg-inn.html", RedirectIfLoggedIn: "/vurder"),
         ["/vurder"] = new("/vurder.html", RequiresLogin: true),
+        ["/mine-rapporter"] = new("/mine-rapporter.html", RequiresLogin: true),
+        ["/rapport"] = new("/rapport.html", RequiresLogin: true),
+        ["/konto"] = new("/konto.html", RequiresLogin: true),
+        ["/glemt-passord"] = new("/glemt-passord.html"),
+        ["/nytt-passord"] = new("/nytt-passord.html"),
     };
 }

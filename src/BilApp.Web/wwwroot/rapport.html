@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rapport – BilApp</title>
+  <meta name="description" content="Lagret vurdering av en bruktbil.">
+  <meta name="theme-color" content="#06090e">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/vurder">Vurder bil</a>
+        <a href="/mine-rapporter">Mine rapporter</a>
+        <a href="/priser">Priser</a>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <p class="report-nav"><a href="/mine-rapporter">← Mine rapporter</a></p>
+      <p id="report-status" role="status" aria-live="polite">Henter rapporten …</p>
+      <div id="report"></div>
+      <div class="result-actions report-actions" hidden>
+        <button type="button" class="btn secondary" data-print>Last ned som PDF</button>
+        <button type="button" class="btn ghost" data-delete>Slett rapporten</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+  <script type="module" src="/rapport-side.js"></script>
+</body>
+</html>

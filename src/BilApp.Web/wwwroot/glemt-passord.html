@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Glemt passord – BilApp</title>
+  <meta name="description" content="Få en lenke for å lage nytt passord.">
+  <meta name="theme-color" content="#06090e">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/vurder">Vurder bil</a>
+        <a href="/mine-rapporter">Mine rapporter</a>
+        <a href="/priser">Priser</a>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="auth-main">
+    <div class="card auth-card">
+      <h1>Glemt passord</h1>
+      <p class="hint">Skriv inn e-posten din, så sender vi en lenke for å lage nytt passord.</p>
+      <p class="notice" data-email-off hidden>E-postutsending er ikke satt opp ennå, så lenken kommer ikke frem. Kontakt oss hvis du trenger hjelp.</p>
+      <form id="forgot-form" novalidate>
+        <label>E-post<input name="email" type="email" autocomplete="email" required></label>
+        <button type="submit" class="btn primary big block">Send lenke</button>
+      </form>
+      <p id="forgot-status" role="status" aria-live="polite"></p>
+      <p><a href="/logg-inn">Tilbake til innlogging</a></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+  <script type="module" src="/passord.js"></script>
+</body>
+</html>

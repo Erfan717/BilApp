@@ -61,6 +61,21 @@ Innlogging bruker ASP.NET Core Identity med informasjonskapsel (cookie). Brukern
 i `data/bilapp.db` (i Docker: volumet `bilapp-data`). Databasen opprettes automatisk ved oppstart.
 API-ene for vurdering, FINN og Vegvesen krever innlogging.
 
+## Kontoer, rapporter og betaling
+
+| Adresse | Innhold |
+| --- | --- |
+| `/mine-rapporter` | Alle vurderinger lagres automatisk og kan åpnes, skrives ut som PDF eller slettes. |
+| `/rapport?id=…` | Én lagret rapport. «Last ned som PDF» bruker nettleserens utskrift med egen utskriftsstil. |
+| `/konto` | Bruk denne måneden, bytte passord og sletting av konto (sletter også alle rapporter). |
+| `/glemt-passord`, `/nytt-passord` | Tilbakestilling av passord. |
+
+- **E-post** er ikke satt opp. Lenker for nytt passord skrives til loggen (`LoggingEmailSender`). Sett `Email:Enabled=true` når en ekte avsender er på plass.
+- **Google-innlogging** slås på når `Authentication:Google:ClientId` og `ClientSecret` er satt. Uten dem vises ikke knappen.
+- **Betaling** ligger bak `IPaymentProvider`. Standard er `NotConfiguredPaymentProvider`, som aldri tar betalt.
+  Bruken telles (`Billing:FreeReportsPerMonth`, standard 3), men stoppes bare når `Billing:Enforce=true`.
+- Nye tabeller lages ved oppstart i `AppDbContext.EnsureSchema()`. Bytt til EF-migreringer før lansering.
+
 ## Datakilder og begrensninger
 
 | Kilde | Status |

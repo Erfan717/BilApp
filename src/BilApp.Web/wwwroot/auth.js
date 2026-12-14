@@ -112,3 +112,11 @@ form.addEventListener('submit', async (ev) => {
 });
 
 setMode(mode);
+
+// Google-knappen vises bare når Google-innlogging er satt opp på serveren.
+fetch('/api/me').then((r) => r.json()).then((me) => {
+  if (!me.googleEnabled) return;
+  document.querySelector('[data-google]').hidden = false;
+  document.getElementById('googleBtn').href = `/api/auth/google?retur=${encodeURIComponent(returnTo())}`;
+}).catch(() => {});
+if (params.get('feil') === 'google') showError('Innlogging med Google mislyktes. Prøv igjen, eller bruk e-post og passord.');
