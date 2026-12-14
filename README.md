@@ -2,14 +2,26 @@
 
 Prototype av en nettside som vurderer om en bruktbil er et godt kjøp.
 
-Lim inn en FINN-lenke eller skriv inn bilen selv (merke, modell, år, km, pris, drivstoff, girkasse, utstyr). Appen gir:
+Lim inn en FINN-lenke eller skriv inn bilen selv. Sju felt er obligatoriske (merke, modell, år, km, pris,
+drivstoff, girkasse); resten gjør vurderingen sikrere. Rapporten (`Evaluation/Evaluator.cs`, vist av `wwwroot/report.js`) har:
 
-- **Poengsum fra 1 til 10** og en kort konklusjon
-- **Anslag på riktig pris**, med et intervall og hvor sikkert anslaget er
-- **Funn**: pris mot anslag, km per år, forventet verditap, EU-kontroll
-- **Kjente svakheter** for modellen og årsmodellen
-- **Røde flagg** i annonseteksten, som «selges som den står» eller manglende servicehistorikk
-- **Tips til forhandlingen**, med forslag til startbud og smertegrense
+- **Poengsum 1–10** etter vektingen i prosjektplanen (pris 30, driftssikkerhet 25, verditap 20, historikk 15,
+  vedlikehold 10), med begrunnelse per kategori. Kategorier uten grunnlag holdes utenfor og senker
+  *påliteligheten*, ikke karakteren. Alvorlige avvik (feil årsmodell/merke mot registeret, utløpt EU-kontroll,
+  svindelvilkår) setter tak på poengsummen.
+- **Prisvurdering**: annonsepris, estimert markedsverdi, normalt intervall, avvik i kr og %, sikkerhet og konklusjon.
+  Anslaget gjelder annonsepris-nivå; vi har ikke faktiske salgspriser.
+- **Verditap 1–5 år** med usikkerhetsintervall, månedlig tap og tap ved kjøp til annonsepris (13 000 km/år).
+- **Kjente feil og styrker** fra `ModelCatalog.cs`. Felt som forekomst, kostnad og kilder vises som
+  «ikke dokumentert» til de er kvalitetssikret. Vi gjetter ikke.
+- **Vedlikehold 12 og 24 måneder** (`Evaluation/Maintenance.cs`): generelle intervaller og prisanslag, merket som det.
+- **Historikk**: EU-kontroll, frist, førstegangsregistrering, import og tekniske data fra Vegvesen, avvik mot annonsen.
+  Heftelser og kilometerhistorikk ligger bak grensesnittene `ILienRegistry` og `IOdometerHistory`
+  og vises som «ikke kontrollert» til vi har tilgang.
+- **Annonsetekst**: røde flagg, uklare formuleringer, påstander som bør dokumenteres og tema som mangler,
+  med sitat og spørsmål til selger.
+- **Forhandling**: startbud, anbefalt kjøpspris, makspris, besparelse, argumenter, budkalkulator og en
+  redigerbar melding til selger. Ingenting sendes automatisk.
 
 ## Kom i gang
 

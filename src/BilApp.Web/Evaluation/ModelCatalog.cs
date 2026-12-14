@@ -2,10 +2,31 @@ namespace BilApp.Web.Evaluation;
 
 /// <summary>Kjent svakhet for en modell i gitte årsmodeller.</summary>
 /// <param name="Severity">1 = verdt å sjekke, 2 = kjent problem, 3 = alvorlig/kostbart.</param>
-public sealed record Issue(int FromYear, int ToYear, string[]? Fuel, string? Gearbox, int Severity, string Text);
+/// <remarks>
+/// De valgfrie feltene fylles ut etter hvert som punktene kvalitetssikres mot kilder.
+/// Ikke fyll inn forekomst, kostnad eller kilometer uten en kilde i <see cref="Sources"/>.
+/// </remarks>
+public sealed record Issue(int FromYear, int ToYear, string[]? Fuel, string? Gearbox, int Severity, string Text)
+{
+    public string? Occurrence { get; init; }
+    public string? TypicalKm { get; init; }
+    public int[]? RepairCost { get; init; }
+    public string[] Symptoms { get; init; } = [];
+    public string[] WhatToCheck { get; init; } = [];
+    public string[] SellerQuestions { get; init; } = [];
+    public string[] Sources { get; init; } = [];
+    /// <summary>Settes først når punktet er gjennomgått mot kildene.</summary>
+    public bool Verified { get; init; }
+}
+
+/// <summary>Dokumentert styrke ved en modell. Legges bare inn med kilde.</summary>
+public sealed record Strength(string Title, string Description, string[] Sources, bool Verified = false);
 
 /// <param name="NewPrice">Omtrentlig nypris i NOK for en typisk utgave (grovt anslag).</param>
-public sealed record CarModel(string Make, string Model, string[] Aliases, int NewPrice, bool IsEv, Issue[] Issues);
+public sealed record CarModel(string Make, string Model, string[] Aliases, int NewPrice, bool IsEv, Issue[] Issues)
+{
+    public Strength[] Strengths { get; init; } = [];
+}
 
 /// <summary>
 /// Grov modelldatabase for prototypen. Svakhetene er generelle ting å sjekke, ikke fasit.

@@ -40,6 +40,9 @@ builder.Services.AddHttpClient<FinnClient>(c => c.Timeout = TimeSpan.FromSeconds
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<VegvesenClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient<AdReader>(c => c.Timeout = TimeSpan.FromSeconds(35));
+// Heftelser og kilometerhistorikk krever avtaler vi ikke har ennå. Byttes ut når tilgangen er på plass.
+builder.Services.AddSingleton<ILienRegistry, NotConfiguredLienRegistry>();
+builder.Services.AddSingleton<IOdometerHistory, NotConfiguredOdometerHistory>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
@@ -106,7 +109,11 @@ api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == tru
 
 var secured = api.MapGroup("").RequireAuthorization();
 
-secured.MapPost("/evaluate", (CarInput car) => Results.Ok(Evaluator.Evaluate(car, DateTime.Now)));
+secured.MapPost("/evaluate", async (CarInput car, ILienRegistry liens, IOdometerHistory odometer, CancellationToken ct) =>
+{
+    var checks = await ExternalChecks.RunAsync(car, liens, odometer, ct);
+    return Results.Ok(Evaluator.Evaluate(car, DateTime.Now, checks));
+});
 
 secured.MapPost("/ad-review", async (AdRequest req, AdReader reader, CancellationToken ct) =>
     await Guard(async () => Results.Ok(await reader.ReadAsync(req.Description, ct))));

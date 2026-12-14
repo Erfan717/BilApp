@@ -340,3 +340,40 @@ output[for="bid"] { display: block; font-weight: 600; font-size: 1.22rem; color:
 #ad-findings h4 { border-top: 1px solid var(--line); padding-top: 18px; margin: 20px 0 12px; }
 #ad-findings blockquote { border-left: 2px solid var(--accent); margin: 12px 0; padding-left: 14px; color: var(--accent); }
 #ad-findings p { margin: 8px 0; }
+
+/* ---------- Rapport ----------
+   Enkel grunnstil. Designet legges på senere; bruk klassene og data-attributtene som kroker. */
+.report { display: grid; gap: 16px; }
+.report-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.report-section h3 { margin: 18px 0 8px; font-size: 1rem; }
+.report-section h4 { margin: 12px 0 4px; font-size: .9rem; color: var(--muted); }
+.report-toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+.figures div { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+.figures dt { font-size: .8rem; color: var(--muted); }
+.figures dd { margin: 2px 0 0; font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+.report table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 8px 0; }
+.report th, .report td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+.report caption { text-align: left; font-weight: 600; padding: 4px 0; }
+.report meter { width: 100%; }
+.report blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.report textarea { width: 100%; }
+.report .notice { margin-top: 12px; }
+.report .question { font-style: italic; }
+.unverified { font-size: .8rem; color: var(--warn); }
+.fault { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.fault-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; font-size: .85rem; }
+.fault-facts dd { margin: 0; }
+.ad-findings { list-style: none; padding: 0; display: grid; gap: 10px; }
+.dep-chart { width: 100%; height: auto; }
+.dep-band { fill: var(--accent-soft); }
+.dep-line { stroke: var(--accent); stroke-width: 2.5; }
+.dep-point { fill: var(--accent); }
+.dep-point.active { r: 7; }
+.dep-asking { stroke: var(--warn); stroke-dasharray: 4 4; }
+.dep-asking-label, .dep-axis text { fill: var(--muted); font-size: 12px; }
+.dep-control input { width: 100%; }
+.more-fields { margin: 12px 0; }
+.more-fields summary { cursor: pointer; font-weight: 600; }
+.tone-neutral { color: var(--muted); }
