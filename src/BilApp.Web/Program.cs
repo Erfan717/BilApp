@@ -132,7 +132,12 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.UseStaticFiles();
+// Nettleseren skal alltid sjekke om filene er endret (ETag), så en ny versjon av designet
+// aldri vises med gammel stilfil fra hurtigbufferen.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache",
+});
 
 var api = app.MapGroup("/api");
 

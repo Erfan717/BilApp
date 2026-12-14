@@ -16,7 +16,7 @@
 
 /* ---------- Tokens ---------- */
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --bg: #f7f5f1;
   --panel: #efece6;
   --panel-2: #e6e2da;
