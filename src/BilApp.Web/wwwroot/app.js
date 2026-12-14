@@ -1,6 +1,9 @@
+import { setupReview } from './review.js';
+import { mountBid } from './bid.js';
 const form = document.getElementById('carForm');
 const result = document.getElementById('result');
 let vehicle = null;
+const resetReview = setupReview(form, api);
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -69,6 +72,40 @@ async function withBusy(button, fn) {
 
 const LISTING_FIELDS = ['make', 'model', 'year', 'km', 'price', 'fuel', 'gearbox', 'regnr', 'equipment', 'description', 'comparables'];
 
+const fieldNames = {
+  make: 'merke', model: 'modell', year: 'årsmodell', km: 'kilometerstand',
+  price: 'pris', fuel: 'drivstoff', gearbox: 'girkasse'
+};
+
+function updateChecklist() {
+  const missing = [];
+  for (const [key, name] of Object.entries(fieldNames)) {
+    const input = form.elements[key];
+    const empty = !input.value.trim() || !input.validity.valid;
+    input.classList.toggle('incomplete', empty);
+    if (empty) missing.push(name);
+  }
+  const note = document.getElementById('missing');
+  note.textContent = missing.length
+    ? 'Fyll inn eller korriger ' + new Intl.ListFormat('nb').format(missing) + '.'
+    : 'Alle nødvendige felt er fylt ut. Sjekk opplysningene før du går videre.';
+  note.classList.toggle('ready', !missing.length);
+}
+form.addEventListener('input', updateChecklist);
+updateChecklist();
+
+function loadListing(data) {
+  if (LISTING_FIELDS.some(k => form.elements[k].value.trim()) &&
+      !window.confirm('Erstatte opplysningene i skjemaet med denne annonsen?')) return false;
+  resetReview();
+  for (const key of LISTING_FIELDS) setField(key, data[key]);
+  clearVehicle();
+  hideResult();
+  updateChecklist();
+  document.getElementById('bilen').scrollIntoView({ block: 'start' });
+  return true;
+}
+
 document.getElementById('finnForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const url = document.getElementById('finnUrl').value.trim();
@@ -80,15 +117,7 @@ document.getElementById('finnForm').addEventListener('submit', async (ev) => {
   await withBusy(document.getElementById('finnBtn'), async () => {
     try {
       const d = await api('/api/finn', { url });
-      // Ny annonse = ny bil: erstatt alle feltene, også de som mangler i den nye annonsen.
-      for (const k of LISTING_FIELDS) setField(k, d[k]);
-      clearVehicle();
-      hideResult();
-      const missing = ['make', 'model', 'year', 'km', 'price'].filter((k) => !d[k]);
-      status('finnStatus', missing.length
-        ? `Hentet «${d.title || 'annonsen'}». Fyll inn det som mangler, og sjekk feltene under.`
-        : `Hentet «${d.title}». Sjekk feltene under og trykk «Vurder bilen».`, 'ok');
-      document.getElementById('bilen').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      status('finnStatus', loadListing(d) ? 'Annonsen er hentet.' : 'Import avbrutt.');
     } catch (e) {
       status('finnStatus', `${e.message} Du kan fylle inn feltene selv i stedet.`, 'error');
     }
@@ -102,11 +131,10 @@ document.getElementById('exampleBtn').addEventListener('click', () => {
     description: 'Pen og velholdt bil med nye vinterdekk. Selges som den står.',
     comparables: '125 000\n119 000\n135 000',
   };
-  const hasInput = LISTING_FIELDS.some(k => String(form.elements[k]?.value ?? '').trim() !== '');
-  if (hasInput && !window.confirm('Eksempelet erstatter det du har fylt inn. Vil du fortsette?')) return;
-  for (const k of LISTING_FIELDS) setField(k, example[k]);
-  clearVehicle();
-  form.requestSubmit();
+  // Demonstrer en ufullstendig annonse uten å starte vurderingen.
+  example.km = '';
+  example.gearbox = '';
+  if (loadListing(example)) status('finnStatus', 'Fiktiv eksempelannonse lastet.');
 });
 
 document.getElementById('svvBtn').addEventListener('click', async (ev) => {
@@ -118,6 +146,7 @@ document.getElementById('svvBtn').addEventListener('click', async (ev) => {
       if (!form.elements.model.value) setField('model', vehicle.model);
       if (!form.elements.year.value) setField('year', vehicle.year);
       if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
+      updateChecklist();
       const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
       status('svvStatus', `Fant: ${parts.join(', ')}.`, 'ok');
     } catch (e) {
@@ -134,6 +163,7 @@ form.addEventListener('reset', () => {
     for (const el of form.elements) el.classList?.remove('filled');
     clearVehicle();
     hideResult();
+    updateChecklist();
     status('finnStatus', '');
   });
 });
@@ -236,6 +266,7 @@ function render(r) {
         </div>
         ${priceBar(r)}
         <p class="basis">Grunnlag: ${esc(r.priceBasis)}.</p>
+        <div id="report-bid"></div>
       </div>
     </div>
 
@@ -261,6 +292,7 @@ function render(r) {
     </div>
   `;
 
+  mountBid(document.getElementById('report-bid'), r.price, r.fairPriceRange);
   document.getElementById('editBtn').addEventListener('click', () => document.getElementById('bilen').scrollIntoView({ behavior: 'smooth' }));
   document.getElementById('newBtn').addEventListener('click', () => {
     form.reset();

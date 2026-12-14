@@ -82,3 +82,13 @@ Dockerfile, docker-compose.yml  Container
 - Flere modeller og svakheter, gjerne i en database i stedet for kode
 - Eierhistorikk og heftelser (Brønnøysund løsøreregister) hvis det finnes tilgang
 - «Legg til på hjemskjerm» (PWA), og senere app
+
+## Annonseanalyse
+
+På /vurder kan du sjekke annonseteksten lokalt med nøkkelord. Denne sjekken gjør ingen nettverkskall.
+For valgfri AI-sjekk setter du OPENAI_API_KEY i servermiljøet eller i lokal .env ved Docker Compose.
+Modellen kan overstyres med OpenAI__Model på serveren. Start tjenesten på nytt etter endringer.
+Bare knappen for AI-sjekk sender teksten til OpenAI. Fjern personopplysninger før bruk.
+AI velger sitater fra teksten. Spørsmål til selger er faste og resultatet påvirker ikke pris eller poengsum.
+Bruk en separat testkonto og sett kostnadsgrenser før du åpner for eksterne brukere.
+Automatisk FINN-import er av som standard (Finn__Enabled).

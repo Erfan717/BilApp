@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BilApp.Tests;
 
@@ -12,7 +14,8 @@ public class ApiTests : IClassFixture<ApiTests.Factory>
         private readonly string _db = Path.Combine(Path.GetTempPath(), $"bilapp-test-{Guid.NewGuid():N}.db");
 
         protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
-            builder.UseSetting("ConnectionStrings:Default", $"Data Source={_db}");
+            builder.UseSetting("ConnectionStrings:Default", $"Data Source={_db}")
+                .ConfigureServices((_, services) => services.AddDataProtection().UseEphemeralDataProtectionProvider());
 
         protected override void Dispose(bool disposing)
         {
