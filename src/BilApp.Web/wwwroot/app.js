@@ -172,18 +172,7 @@ const SEV = { 1: 'Sjekk', 2: 'Kjent problem', 3: 'Alvorlig' };
 const tone = (score) => (score >= 7 ? 'good' : score >= 5 ? 'warn' : 'bad');
 
 function gauge(score) {
-  const r = 54;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - score / 10);
-  return `
-    <div class="gauge tone-${tone(score)}" role="img" aria-label="Poengsum ${score} av 10">
-      <svg viewBox="0 0 132 132" aria-hidden="true">
-        <circle class="track" cx="66" cy="66" r="${r}" fill="none" stroke-width="12"/>
-        <circle class="bar" cx="66" cy="66" r="${r}" fill="none" stroke="currentColor" stroke-width="12"
-          stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-offset="${offset}"/>
-      </svg>
-      <div class="value"><strong>${score}</strong><span>av 10</span></div>
-    </div>`;
+  return `<div class="score tone-${tone(score)}" role="img" aria-label="Poengsum ${score} av 10"><strong>${score}</strong><span>av 10</span></div>`;
 }
 
 function priceBar(r) {
@@ -270,10 +259,5 @@ function render(r) {
   });
 
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  // Fyll måleren etter at den er tegnet, så animasjonen synes.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const bar = result.querySelector('.gauge .bar');
-    if (bar) bar.style.strokeDashoffset = bar.dataset.offset;
-  }));
 }
 

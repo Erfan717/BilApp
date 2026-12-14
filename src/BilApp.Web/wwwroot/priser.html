@@ -5,22 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Priser – BilApp</title>
   <meta name="description" content="Velg abonnementet som passer deg. Start gratis.">
-  <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0d0d" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <a class="skip" href="#main">Hopp til innholdet</a>
 
   <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden"><span class="eu" aria-hidden="true">N</span><span class="txt">BILAPP</span></a>
       <nav class="nav" aria-label="Hovedmeny">
         <a href="/#slik-virker-det">Slik virker det</a>
         <a href="/priser" aria-current="page">Priser</a>
@@ -30,11 +28,13 @@
     </div>
   </header>
 
-  <main id="main" class="section">
-    <div class="wrap wide">
+  <main id="main" class="band">
+    <div class="inner">
       <div class="page-head">
-        <h1>Priser</h1>
-        <p class="lead-dark">Start gratis. Oppgrader når du trenger mer.</p>
+        <div>
+          <h1>Priser</h1>
+          <p class="lead-dark">Start gratis. Betal bare hvis du leter etter bil over tid.</p>
+        </div>
         <p class="draft-note">Prisene er foreløpige og kan endres før lansering.</p>
       </div>
 
@@ -54,15 +54,15 @@
         </article>
 
         <article class="plan featured">
-          <span class="plan-badge">Mest populær</span>
+          <span class="plan-badge">Mest valgt</span>
           <h2>Pluss</h2>
           <p class="plan-for">For deg som leter aktivt etter bil</p>
-          <p class="plan-price"><strong>79 kr</strong> <span>/ måned</span></p>
+          <p class="plan-price"><strong>79 kr</strong> <span>i måneden</span></p>
           <ul class="plan-list">
-            <li>Ubegrenset antall vurderinger</li>
+            <li>Så mange vurderinger du vil</li>
             <li>Oppslag hos Statens vegvesen</li>
             <li>Lagre og sammenligne biler</li>
-            <li>Varsel når en bil faller i pris</li>
+            <li>Varsel når en bil går ned i pris</li>
             <li>Si opp når du vil</li>
           </ul>
           <button class="btn primary block" type="button" disabled>Kommer snart</button>
@@ -71,7 +71,7 @@
         <article class="plan">
           <h2>Forhandler</h2>
           <p class="plan-for">For bilforhandlere og bedrifter</p>
-          <p class="plan-price"><strong>499 kr</strong> <span>/ måned</span></p>
+          <p class="plan-price"><strong>499 kr</strong> <span>i måneden</span></p>
           <ul class="plan-list">
             <li>Alt i Pluss</li>
             <li>Flere brukere</li>
@@ -82,26 +82,29 @@
         </article>
       </div>
 
-      <div class="faq narrow">
-        <h2 class="section-h">Spørsmål om abonnement</h2>
-        <details>
-          <summary>Må jeg betale for å prøve?</summary>
-          <p>Nei. Gratis-kontoen gir deg 3 vurderinger i måneden, og du trenger ikke kortinformasjon.</p>
-        </details>
-        <details>
-          <summary>Kan jeg si opp når jeg vil?</summary>
-          <p>Ja. Pluss betales per måned, og du kan si opp når du vil.</p>
-        </details>
+      <div class="split price-faq">
+        <h2 class="section-h">Om abonnementet</h2>
+        <div class="faq">
+          <details>
+            <summary>Må jeg betale for å prøve?</summary>
+            <p>Nei. Gratiskontoen gir deg 3 vurderinger i måneden, og du trenger ikke kort.</p>
+          </details>
+          <details>
+            <summary>Kan jeg si opp når jeg vil?</summary>
+            <p>Ja. Pluss betales per måned, og du kan si opp når du vil.</p>
+          </details>
+          <details>
+            <summary>Er prisene med mva.?</summary>
+            <p>Ja, alle priser er med mva.</p>
+          </details>
+        </div>
       </div>
     </div>
   </main>
 
   <footer class="footer">
-    <div class="wrap footer-grid">
-      <div>
-        <p><strong>BilApp</strong> er en prototype. Prisanslag og svakheter er anslag og ikke fasit.</p>
-        <p class="muted">Alle priser er inkludert mva.</p>
-      </div>
+    <div class="footer-grid">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag, ikke fasit.</p>
       <nav class="footer-nav" aria-label="Bunnmeny">
         <a href="/">Forside</a>
         <a href="/logg-inn">Logg inn</a>

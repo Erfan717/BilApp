@@ -5,22 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vurder en bil – BilApp</title>
   <meta name="description" content="Lim inn en FINN-annonse og få en vurdering av bruktbilen: prisanslag, kjente svakheter, røde flagg og tips til forhandlingen.">
-  <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0d0d" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <a class="skip" href="#main">Hopp til innholdet</a>
 
   <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden"><span class="eu" aria-hidden="true">N</span><span class="txt">BILAPP</span></a>
       <nav class="nav" aria-label="Hovedmeny">
         <a href="/vurder" aria-current="page">Vurder bil</a>
         <a href="/priser">Priser</a>
@@ -30,7 +28,7 @@
   </header>
 
   <main id="main">
-    <section class="hero compact">
+    <section class="tool-head band">
       <div class="wrap">
         <h1>Vurder en bruktbil</h1>
         <p class="lead">Lim inn lenken til FINN-annonsen, eller fyll inn bilen selv.</p>
