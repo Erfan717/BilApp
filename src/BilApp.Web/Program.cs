@@ -1,3 +1,4 @@
+using BilApp.Web.Ai;
 using BilApp.Web.Auth;
 using BilApp.Web.Billing;
 using BilApp.Web.Reports;
@@ -37,6 +38,7 @@ if (AccountEndpoints.GoogleEnabled(builder.Configuration))
         o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
         o.SignInScheme = IdentityConstants.ExternalScheme;
         o.CallbackPath = "/api/auth/google/callback";
+        o.AccessDeniedPath = "/logg-inn?feil=google";
     });
 }
 builder.Services.ConfigureApplicationCookie(o =>
@@ -56,7 +58,11 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.AddHttpClient<FinnClient>(c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<VegvesenClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
-builder.Services.AddHttpClient<AdReader>(c => c.Timeout = TimeSpan.FromSeconds(35));
+// AI (forklaringer og tekst, aldri tall). OpenAI når OPENAI_API_KEY er satt, ellers av.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OPENAI_API_KEY"]))
+    builder.Services.AddHttpClient<IAiService, OpenAiService>(c => c.Timeout = TimeSpan.FromSeconds(35));
+else
+    builder.Services.AddSingleton<IAiService, DisabledAiService>();
 // Heftelser og kilometerhistorikk krever avtaler vi ikke har ennå. Byttes ut når tilgangen er på plass.
 builder.Services.AddSingleton<ILienRegistry, NotConfiguredLienRegistry>();
 builder.Services.AddSingleton<IOdometerHistory, NotConfiguredOdometerHistory>();
@@ -79,6 +85,21 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // Ugyldig JSON o.l. er brukerens feil (400), ikke serverens (500).
     StatusCodeSelector = e => e is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
+});
+
+// Appen bruker bare informasjonskapsel. Bearer-tokens fra Identity-API-et sjekkes ikke mot sikkerhetsstempelet,
+// så de ville overlevd sletting av konto og bytte av passord. Derfor slår vi dem av.
+app.Use(async (ctx, next) =>
+{
+    var p = ctx.Request.Path.Value?.ToLowerInvariant();
+    if (p == "/api/auth/refresh" ||
+        (p == "/api/auth/login" && ctx.Request.Query["useCookies"] != "true" && ctx.Request.Query["useSessionCookies"] != "true"))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await ctx.Response.WriteAsJsonAsync(new { error = "Bruk innlogging med informasjonskapsel." });
+        return;
+    }
+    await next();
 });
 
 app.UseAuthentication();
@@ -128,17 +149,36 @@ var finnEnabled = app.Configuration.GetValue<bool>("Finn:Enabled");
 var googleEnabled = AccountEndpoints.GoogleEnabled(app.Configuration);
 var emailEnabled = app.Configuration.GetValue<bool>("Email:Enabled");
 api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
-    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = !string.IsNullOrWhiteSpace(app.Configuration["OPENAI_API_KEY"]), googleEnabled, emailEnabled, email = ctx.User.Identity.Name })
+    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = app.Services.GetRequiredService<IAiService>().Enabled, googleEnabled, emailEnabled, email = ctx.User.Identity.Name })
     : Results.Ok(new { loggedIn = false, googleEnabled, emailEnabled, email = (string?)null }));
 
 api.MapAccount(app.Configuration);
+
+// Gratis eksempelrapport for forsiden. Fiktiv bil, ekte beregning.
+api.MapGet("/example-report", () => Results.Ok(ExampleReport.Build(DateTime.Now)));
 
 var secured = api.MapGroup("").RequireAuthorization();
 
 secured.MapReports();
 
-secured.MapPost("/ad-review", async (AdRequest req, AdReader reader, CancellationToken ct) =>
-    await Guard(async () => Results.Ok(await reader.ReadAsync(req.Description, ct))));
+secured.MapPost("/ad-review", async (AdRequest req, IAiService ai, CancellationToken ct) =>
+    await Guard(async () => Results.Ok(await ai.ReviewAdAsync(req.Description, ct))));
+
+secured.MapPost("/ai/explain", async (AiReportRequest req, HttpContext ctx, AppDbContext db, IAiService ai, CancellationToken ct) =>
+    await Guard(async () =>
+    {
+        var report = await ReportEndpoints.LoadAsync(db, ctx, req.ReportId, ct);
+        return report is null ? Results.NotFound(new { error = "Fant ikke rapporten." })
+            : Results.Ok(new { text = await ai.ExplainReportAsync(report, ct) });
+    }));
+
+secured.MapPost("/ai/seller-message", async (AiReportRequest req, HttpContext ctx, AppDbContext db, IAiService ai, CancellationToken ct) =>
+    await Guard(async () =>
+    {
+        var report = await ReportEndpoints.LoadAsync(db, ctx, req.ReportId, ct);
+        return report is null ? Results.NotFound(new { error = "Fant ikke rapporten." })
+            : Results.Ok(new { text = await ai.PolishSellerMessageAsync(report, req.Draft ?? "", ct) });
+    }));
 
 secured.MapPost("/finn", async (UrlRequest req, FinnClient finn, CancellationToken ct) =>
     finnEnabled
@@ -177,6 +217,7 @@ static void EnsureDataDirectory(string connectionString)
 }
 
 public sealed record UrlRequest(string? Url);
+public sealed record AiReportRequest(Guid ReportId, string? Draft);
 public sealed record RegnrRequest(string? Regnr);
 public sealed record PageRoute(string File, bool RequiresLogin = false, string? RedirectIfLoggedIn = null);
 
@@ -192,6 +233,12 @@ public partial class Program
         ["/rapport"] = new("/rapport.html", RequiresLogin: true),
         ["/konto"] = new("/konto.html", RequiresLogin: true),
         ["/glemt-passord"] = new("/glemt-passord.html"),
+        ["/eksempelrapport"] = new("/eksempelrapport.html"),
+        ["/betaling"] = new("/betaling.html", RequiresLogin: true),
+        ["/sporsmal"] = new("/sporsmal.html"),
+        ["/kontakt"] = new("/kontakt.html"),
+        ["/personvern"] = new("/personvern.html"),
+        ["/vilkar"] = new("/vilkar.html"),
         ["/nytt-passord"] = new("/nytt-passord.html"),
     };
 }

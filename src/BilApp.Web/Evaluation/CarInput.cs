@@ -62,4 +62,8 @@ public sealed record VehicleInfo
     public string? InspectionDeadline { get; init; }
     public string? LastApproved { get; init; }
     public string? RegistrationStatus { get; init; }
+    /// <summary>Maks nettoeffekt i kW fra registeret.</summary>
+    public double? PowerKw { get; init; }
+    /// <summary>Hestekrefter regnet om fra kW (1 kW ≈ 1,36 hk).</summary>
+    public int? Horsepower => PowerKw is { } kw ? (int)Math.Round(kw * 1.36) : null;
 }

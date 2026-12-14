@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Logg inn – BilApp</title>
-  <meta name="theme-color" content="#06090e">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -13,46 +13,62 @@
 <body class="auth-page">
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="/priser">Priser</a>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
+        <a href="/logg-inn" aria-current="page" data-auth="out">Logg inn</a>
+        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="auth-main">
-    <div class="card auth-card">
-      <div class="tabs" role="tablist" aria-label="Logg inn eller opprett konto">
-        <button type="button" role="tab" id="tab-login" aria-controls="authForm" aria-selected="true" data-mode="login">Logg inn</button>
-        <button type="button" role="tab" id="tab-register" aria-controls="authForm" aria-selected="false" data-mode="register">Opprett konto</button>
+  <main id="main">
+    <div class="wrap">
+      <div class="auth-layout">
+        <img class="photo" id="authPhoto" src="/img/inngang.jpg" width="321" height="366" alt="">
+        <div class="auth-card">
+          <h1 id="authTitle">Logg inn</h1>
+          <p class="hint" id="authLead" hidden></p>
+          <form id="authForm" method="post" action="/logg-inn" novalidate>
+            <label>E-post
+              <input name="email" type="email" autocomplete="email" required>
+            </label>
+            <label>Passord
+              <input name="password" type="password" autocomplete="current-password" required minlength="8">
+              <span class="field-hint" id="pwHint" hidden>Minst 8 tegn, med minst én liten bokstav og ett tall.</span>
+            </label>
+            <a class="small-link" href="/glemt-passord" id="forgotLink">Glemt passord?</a>
+            <p id="authError" class="notice" role="alert" hidden></p>
+            <button type="submit" id="authBtn" class="btn primary block">Logg inn</button>
+          </form>
+          <div data-google hidden>
+            <a class="btn secondary block" id="googleBtn" href="/api/auth/google">Fortsett med Google</a>
+          </div>
+          <p class="auth-switch" id="authSwitch"></p>
+        </div>
       </div>
-
-      <h1 id="authTitle">Velkommen tilbake</h1>
-      <p class="hint" id="authLead">Logg inn for å vurdere biler.</p>
-
-      <form id="authForm" method="post" action="/logg-inn" novalidate>
-        <label>E-post
-          <input name="email" type="email" autocomplete="email" required placeholder="navn@eksempel.no">
-        </label>
-        <label>Passord
-          <input name="password" type="password" autocomplete="current-password" required minlength="8">
-          <span class="field-hint" id="pwHint" hidden>Minst 8 tegn, med minst én liten bokstav og ett tall.</span>
-        </label>
-        <p id="authError" class="notice" role="alert" hidden></p>
-        <button type="submit" id="authBtn" class="btn primary big block">Logg inn</button>
-      </form>
-
-      <p><a href="/glemt-passord" id="forgotLink">Glemt passord?</a></p>
-      <div data-google hidden>
-        <p class="divider"><span>eller</span></p>
-        <a class="btn secondary big block" id="googleBtn" href="/api/auth/google">Fortsett med Google</a>
-      </div>
-      <p class="auth-switch" id="authSwitch">Har du ikke konto? <button type="button" class="link" data-mode="register">Opprett en gratis</button></p>
     </div>
   </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
+      </div>
+    </div>
+  </footer>
+  <script type="module" src="/site.js"></script>
 
   <script type="module" src="/auth.js"></script>
 </body>

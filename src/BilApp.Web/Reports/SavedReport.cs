@@ -1,5 +1,16 @@
 namespace BilApp.Web.Reports;
 
+/// <summary>
+/// Én gjennomført vurdering, for å telle bruk. Lagres separat fra rapportene, så det å slette en rapport
+/// ikke gir vurderingen tilbake.
+/// </summary>
+public sealed class Assessment
+{
+    public Guid Id { get; set; }
+    public required string UserId { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>En gjennomført vurdering, lagret automatisk på brukerens konto.</summary>
 public sealed class SavedReport
 {

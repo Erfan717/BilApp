@@ -1,29 +1,31 @@
-import { call, billingText } from './http.js';
+import { call } from './http.js';
+import { CAR_ICON } from './report.js';
 
 const list = document.getElementById('reports');
 const status = document.getElementById('reports-status');
 const template = document.getElementById('report-row');
-const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
+const date = (d) => new Date(d).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 
 async function load() {
   try {
-    const [rows, billing] = await Promise.all([call('GET', '/api/reports'), call('GET', '/api/billing')]);
-    document.getElementById('billing').textContent = billingText(billing);
+    const rows = await call('GET', '/api/reports');
     list.replaceChildren();
     if (!rows.length) {
       status.innerHTML = 'Du har ingen rapporter ennå. <a href="/vurder">Vurder en bil</a>.';
       return;
     }
-    status.textContent = `${rows.length} rapport${rows.length === 1 ? '' : 'er'}.`;
+    status.textContent = '';
     for (const r of rows) {
       const li = template.content.firstElementChild.cloneNode(true);
       li.dataset.id = r.id;
-      li.querySelector('.report-link').href = `/rapport?id=${r.id}`;
-      li.querySelector('[data-title]').textContent = r.title;
-      li.querySelector('[data-meta]').textContent = [
-        new Date(r.createdAt).toLocaleDateString('nb-NO'), r.regnr, kr(r.askingPrice),
-      ].filter(Boolean).join(' · ');
-      li.querySelector('[data-score]').textContent = `${r.score.toLocaleString('nb-NO')} av 10 · ${r.verdict}`;
+      li.querySelector('.thumb').innerHTML = CAR_ICON;
+      const link = li.querySelector('.report-link');
+      link.href = `/rapport?id=${encodeURIComponent(r.id)}`;
+      link.textContent = r.title;
+      li.querySelector('[data-meta]').textContent = [date(r.createdAt), r.regnr].filter(Boolean).join(' · ');
+      li.querySelector('[data-score]').textContent = `${Number(r.score).toLocaleString('nb-NO')}/10`;
+      li.querySelector('[data-score]').title = r.verdict;
+      li.querySelector('[data-delete]').setAttribute('aria-label', `Slett rapporten for ${r.title}`);
       li.querySelector('[data-delete]').addEventListener('click', () => remove(r, li));
       list.append(li);
     }
@@ -35,7 +37,7 @@ async function load() {
 async function remove(r, li) {
   if (!window.confirm(`Slette rapporten for ${r.title}?`)) return;
   try {
-    await call('DELETE', `/api/reports/${r.id}`);
+    await call('DELETE', `/api/reports/${encodeURIComponent(r.id)}`);
     li.remove();
     status.textContent = 'Rapporten er slettet.';
   } catch (e) {

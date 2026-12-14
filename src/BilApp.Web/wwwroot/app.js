@@ -1,5 +1,5 @@
 import { setupReview } from './review.js';
-import { renderReport, esc } from './report.js';
+import { renderReport, esc, CAR_ICON } from './report.js';
 const form = document.getElementById('carForm');
 const result = document.getElementById('result');
 let vehicle = null;
@@ -12,8 +12,8 @@ async function api(path, body) {
     body: JSON.stringify(body),
   });
   if (res.status === 402) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Du har brukt opp gratisvurderingene.');
+    window.location.href = '/betaling';
+    throw new Error('Du har brukt opp gratisvurderingene.');
   }
   if (res.status === 401) {
     window.location.href = '/logg-inn?retur=/vurder';
@@ -79,24 +79,40 @@ const EXTRA_FIELDS = ['engineVariant', 'horsepower', 'drive', 'trim', 'serviceHi
 
 const fieldNames = {
   make: 'merke', model: 'modell', year: 'årsmodell', km: 'kilometerstand',
-  price: 'pris', fuel: 'drivstoff', gearbox: 'girkasse'
+  price: 'annonsepris', fuel: 'drivstoff', gearbox: 'girkasse'
 };
+const definite = {
+  merke: 'merket', modell: 'modellen', årsmodell: 'årsmodellen', kilometerstand: 'kilometerstanden',
+  annonsepris: 'annonseprisen', drivstoff: 'drivstoffet', girkasse: 'girkassen'
+};
+let showErrors = false;
 
 function updateChecklist() {
   const missing = [];
   for (const [key, name] of Object.entries(fieldNames)) {
     const input = form.elements[key];
     const empty = !input.value.trim() || !input.validity.valid;
-    input.classList.toggle('incomplete', empty);
+    const error = input.closest('label').querySelector('.field-error');
+    const show = empty && showErrors;
+    input.setAttribute('aria-invalid', String(show));
+    error.hidden = !show;
+    error.textContent = show ? `Fyll inn ${name}` : '';
     if (empty) missing.push(name);
   }
   const note = document.getElementById('missing');
-  note.textContent = missing.length
-    ? 'Fyll inn eller korriger ' + new Intl.ListFormat('nb').format(missing) + '.'
-    : 'Alle nødvendige felt er fylt ut. Sjekk opplysningene før du går videre.';
-  note.classList.toggle('ready', !missing.length);
+  const filled = Object.keys(fieldNames).some((k) => form.elements[k].value.trim());
+  note.textContent = !filled
+    ? 'Fyll inn bilen, eller slå opp registreringsnummeret. Du kan endre alle feltene.'
+    : missing.length
+      ? `Vi mangler ${new Intl.ListFormat('nb').format(missing.map((m) => definite[m]))}. Resten kan du endre om nødvendig.`
+      : 'Alt er fylt ut. Sjekk at opplysningene stemmer.';
+  const car = `${form.elements.make.value} ${form.elements.model.value}`.trim();
+  document.getElementById('panel-car').textContent = car || 'Bilen din';
+  return missing;
 }
 form.addEventListener('input', updateChecklist);
+form.addEventListener('change', updateChecklist);
+document.getElementById('panel-thumb').innerHTML = CAR_ICON;
 updateChecklist();
 
 function loadListing(data) {
@@ -107,12 +123,11 @@ function loadListing(data) {
   clearVehicle();
   hideResult();
   updateChecklist();
-  document.getElementById('bilen').scrollIntoView({ block: 'start' });
+  document.getElementById('bilen').focus();
   return true;
 }
 
-document.getElementById('finnForm').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
+document.getElementById('finnBtn').addEventListener('click', async () => {
   const url = document.getElementById('finnUrl').value.trim();
   if (!url) {
     status('finnStatus', 'Lim inn en lenke til en FINN-annonse først.', 'error');
@@ -139,7 +154,7 @@ document.getElementById('exampleBtn').addEventListener('click', () => {
   // Demonstrer en ufullstendig annonse uten å starte vurderingen.
   example.km = '';
   example.gearbox = '';
-  if (loadListing(example)) status('finnStatus', 'Fiktiv eksempelannonse lastet.');
+  if (loadListing(example)) status('finnStatus', 'Fiktiv bil fylt inn. Legg inn kilometerstand og girkasse.');
 });
 
 document.getElementById('svvBtn').addEventListener('click', async (ev) => {
@@ -152,7 +167,7 @@ document.getElementById('svvBtn').addEventListener('click', async (ev) => {
       if (!form.elements.year.value) setField('year', vehicle.year);
       if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
       if (!form.elements.gearbox.value) setField('gearbox', vehicle.gearbox);
-      if (!form.elements.importStatus.value) setField('importStatus', vehicle.imported ? 'importert' : 'norsk');
+      if (!form.elements.horsepower.value && vehicle.horsepower) setField('horsepower', vehicle.horsepower);
       updateChecklist();
       const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
       status('svvStatus', `Fant: ${parts.join(', ')}.`, 'ok');
@@ -179,26 +194,76 @@ const plate = (s) => String(s || '').replace(/[\s-]/g, '').toUpperCase();
 
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault();
+  showErrors = true;
+  if (updateChecklist().length) {
+    form.querySelector('[aria-invalid="true"]')?.focus();
+    return;
+  }
   const body = Object.fromEntries(new FormData(form));
   // Send bare oppslaget hvis det gjelder registreringsnummeret som står i skjemaet nå.
   body.vehicle = vehicle && plate(vehicle.regnr) === plate(body.regnr) ? vehicle : null;
   await withBusy(document.getElementById('submitBtn'), async () => {
+    const progress = showAnalyzing(body);
     try {
-      render(await api('/api/evaluate', body));
+      const r = await api('/api/evaluate', body);
+      await progress.finish();
+      render(r);
     } catch (e) {
+      progress.stop();
       showNotice(e.message);
     }
   });
 });
 
+// «Vi vurderer bilen»: fremdrift mens rapporten lages. Stegene er de samme som rapporten består av.
+const STEPS = ['Beregner markedsverdi', 'Beregner verditap', 'Ser etter kjente feil', 'Kontrollerer offentlige opplysninger', 'Leser annonseteksten', 'Lager forslag til bud'];
+function showAnalyzing(body) {
+  formView.hidden = true;
+  result.hidden = false;
+  result.innerHTML = `
+    <section class="analyzing" aria-busy="true">
+      <h1 tabindex="-1">Vi vurderer bilen</h1>
+      <p class="meta"><span>${esc(`${body.make} ${body.model}`.trim())}</span><span>${esc(body.year)}</span></p>
+      <div class="progress">
+        <div class="track" role="progressbar" aria-label="Fremdrift" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div></div>
+        <output>0 %</output>
+      </div>
+      <p class="progress-step" aria-live="polite">${STEPS[0]}</p>
+    </section>`;
+  result.querySelector('h1').focus();
+  window.scrollTo({ top: 0 });
+  const bar = result.querySelector('[role="progressbar"]');
+  let pct = 0;
+  const set = (v) => {
+    pct = v;
+    bar.querySelector('.fill').style.width = `${v}%`;
+    bar.setAttribute('aria-valuenow', String(v));
+    result.querySelector('output').textContent = `${v} %`;
+    result.querySelector('.progress-step').textContent = STEPS[Math.min(STEPS.length - 1, Math.floor((v / 100) * STEPS.length))];
+  };
+  const timer = setInterval(() => set(Math.min(92, pct + 4)), 90);
+  return {
+    stop: () => clearInterval(timer),
+    finish: async () => {
+      clearInterval(timer);
+      set(100);
+      await new Promise((res) => setTimeout(res, 250));
+    },
+  };
+}
+
+const formView = document.getElementById('form-view');
+
 function hideResult() {
   result.hidden = true;
   result.innerHTML = '';
+  formView.hidden = false;
 }
 
 function showNotice(message) {
+  formView.hidden = false;
   result.hidden = false;
-  result.innerHTML = `<div class="card"><p class="notice">${esc(message)}</p></div>`;
+  result.innerHTML = `<p class="notice" role="alert">${esc(message)}</p>`;
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -207,23 +272,20 @@ function render(r) {
     showNotice(r.message);
     return;
   }
-  result.hidden = false;
-  renderReport(result, r);
-  const actions = document.createElement('div');
-  actions.className = 'result-actions';
-  actions.innerHTML = `
-    ${r.id ? `<p class="saved-note">Lagret i <a href="/rapport?id=${esc(r.id)}">Mine rapporter</a>.</p>` : ''}
-    <button type="button" class="btn secondary" id="printBtn">Last ned som PDF</button>
-    <button type="button" class="btn secondary" id="editBtn">Endre opplysninger</button>
-    <button type="button" class="btn ghost" id="newBtn">Vurder en annen bil</button>`;
-  result.append(actions);
-  document.getElementById('printBtn').addEventListener('click', () => window.print());
-  document.getElementById('editBtn').addEventListener('click', () => document.getElementById('bilen').scrollIntoView({ behavior: 'smooth' }));
-  document.getElementById('newBtn').addEventListener('click', () => {
-    form.reset();
-    document.getElementById('finnUrl').value = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    document.getElementById('finnUrl').focus({ preventScroll: true });
+  // Lagrede rapporter åpnes på egen side, så adressen kan deles og bokmerkes.
+  if (r.id) {
+    window.location.href = `/rapport?id=${encodeURIComponent(r.id)}`;
+    return;
+  }
+  renderReport(result, r, {
+    actions: '<p><button type="button" class="link" id="editBtn">Endre opplysningene</button></p>',
   });
-  result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('editBtn').addEventListener('click', hideResult);
+}
+
+// Registreringsnummer fra forsiden: fyll inn og slå opp automatisk.
+const fromStart = new URLSearchParams(window.location.search).get('regnr');
+if (fromStart) {
+  form.elements.regnr.value = fromStart.toUpperCase();
+  document.getElementById('svvBtn').click();
 }

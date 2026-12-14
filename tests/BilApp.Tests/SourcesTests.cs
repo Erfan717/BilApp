@@ -109,7 +109,7 @@ public class SourcesTests
                 "forstegangsGodkjenning": { "forstegangRegistrertDato": "2015-03-10" },
                 "tekniskGodkjenning": { "tekniskeData": {
                   "generelt": { "merke": [{ "merke": "VOLKSWAGEN" }], "handelsbetegnelse": ["GOLF"] },
-                  "motorOgDrivverk": { "motor": [{ "drivstoff": [{ "drivstoffKode": { "kodeNavn": "Diesel" } }] }] }
+                  "motorOgDrivverk": { "motor": [{ "drivstoff": [{ "drivstoffKode": { "kodeNavn": "Diesel" }, "maksNettoEffekt": 110 }] }] }
                 } }
               },
               "forstegangsregistrering": { "registrertForstegangNorgeDato": "2018-06-01" },
@@ -123,6 +123,7 @@ public class SourcesTests
         Assert.Equal("Diesel", v.Fuel);
         Assert.True(v.Imported);
         Assert.Equal("2027-05-31", v.InspectionDeadline);
+        Assert.Equal(150, v.Horsepower);
     }
 
     [Fact]

@@ -56,6 +56,10 @@ API-nøkkelen til Vegvesenet settes som miljøvariabel `VEGVESEN_API_KEY`, eller
 | `/priser` | Prisside (mal, prisene er foreløpige) |
 | `/logg-inn` | Logg inn eller opprett konto |
 | `/vurder` | Selve vurderingen. Krever innlogging. |
+| `/eksempelrapport` | Gratis eksempelrapport for en fiktiv bil, regnet ut med den ekte modellen. |
+| `/betaling` | Betalingssteg (vises når gratisvurderingene er brukt opp og `Billing:Enforce=true`). |
+| `/sporsmal`, `/kontakt` | Spørsmål og svar, kontakt (kontaktadresse mangler). |
+| `/personvern`, `/vilkar` | Utkast til personvernerklæring og brukervilkår. Må kvalitetssikres juridisk. |
 
 Innlogging bruker ASP.NET Core Identity med informasjonskapsel (cookie). Brukerne lagres i SQLite,
 i `data/bilapp.db` (i Docker: volumet `bilapp-data`). Databasen opprettes automatisk ved oppstart.
@@ -71,10 +75,23 @@ API-ene for vurdering, FINN og Vegvesen krever innlogging.
 | `/glemt-passord`, `/nytt-passord` | Tilbakestilling av passord. |
 
 - **E-post** er ikke satt opp. Lenker for nytt passord skrives til loggen (`LoggingEmailSender`). Sett `Email:Enabled=true` når en ekte avsender er på plass.
+- Glemt passord krever bekreftet e-post (Identity-regel). Uten e-posttjeneste kan bare innloggede brukere bytte passord (`/konto`). I utvikling logges bekreftelses- og tilbakestillingslenker; i produksjon logges de aldri.
+- Bare innlogging med informasjonskapsel er tillatt. Bearer-tokens fra Identity er slått av fordi de ikke kan trekkes tilbake.
 - **Google-innlogging** slås på når `Authentication:Google:ClientId` og `ClientSecret` er satt. Uten dem vises ikke knappen.
 - **Betaling** ligger bak `IPaymentProvider`. Standard er `NotConfiguredPaymentProvider`, som aldri tar betalt.
   Bruken telles (`Billing:FreeReportsPerMonth`, standard 3), men stoppes bare når `Billing:Enforce=true`.
 - Nye tabeller lages ved oppstart i `AppDbContext.EnsureSchema()`. Bytt til EF-migreringer før lansering.
+
+## AI
+
+AI ligger bak `IAiService` (`Ai/`). OpenAI brukes når `OPENAI_API_KEY` er satt; ellers er AI av og alt annet virker.
+AI regner aldri ut tall: pris, verditap, poeng og kostnader kommer fra `Evaluator`. AI brukes til
+
+- å finne ordrette sitater i annonseteksten (sitater som ikke står i teksten, avvises),
+- å forklare en lagret rapport i vanlig språk (`/api/ai/explain`),
+- å gjøre meldingen til selger mer naturlig (`/api/ai/seller-message`).
+
+`NumberGuard` forkaster svar som inneholder tall som ikke finnes i grunnlaget AI fikk. Modell velges med `OpenAI:Model`.
 
 ## Datakilder og begrensninger
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mine rapporter – BilApp</title>
   <meta name="description" content="Tidligere vurderte biler.">
-  <meta name="theme-color" content="#06090e">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,34 +16,31 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="/vurder">Vurder bil</a>
-        <a href="/mine-rapporter" aria-current="page">Mine rapporter</a>
-        <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
+        <a href="/logg-inn" data-auth="out">Logg inn</a>
+        <a href="/mine-rapporter" aria-current="page" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero compact">
-      <div class="wrap">
-        <h1>Mine rapporter</h1>
-        <p class="lead">Alle vurderinger lagres automatisk her.</p>
-      </div>
-    </section>
     <div class="wrap">
-      <p id="billing" class="hint" role="status"></p>
+      <div class="list-head">
+        <h1>Mine rapporter</h1>
+        <a class="btn primary" href="/vurder">Vurder ny bil</a>
+      </div>
       <p id="reports-status" role="status" aria-live="polite"></p>
       <ul id="reports" class="report-list"></ul>
       <template id="report-row">
         <li class="report-row">
-          <a class="report-link"><strong data-title></strong></a>
-          <span data-meta class="muted"></span>
+          <div class="thumb"></div>
+          <a class="report-link" data-title></a>
+          <span data-meta></span>
           <span data-score></span>
           <button type="button" class="btn ghost small" data-delete>Slett</button>
         </li>
@@ -53,7 +50,17 @@
 
   <footer class="footer">
     <div class="wrap">
-      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
+      </div>
     </div>
   </footer>
 

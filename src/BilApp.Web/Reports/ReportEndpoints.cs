@@ -50,6 +50,7 @@ public static class ReportEndpoints
                 ReportJson = JsonSerializer.Serialize(report, options),
             };
             db.Reports.Add(saved);
+            db.Assessments.Add(new Assessment { Id = Guid.NewGuid(), UserId = userId, CreatedAt = saved.CreatedAt });
             await db.SaveChangesAsync(ct);
             return Results.Ok(report with { Id = saved.Id });
         });
@@ -89,11 +90,21 @@ public static class ReportEndpoints
         });
     }
 
+    /// <summary>Henter en lagret rapport som tilhører innlogget bruker, eller null.</summary>
+    public static async Task<CarReport?> LoadAsync(AppDbContext db, HttpContext ctx, Guid id, CancellationToken ct)
+    {
+        var userId = UserId(ctx);
+        var json = await db.Reports.Where(r => r.Id == id && r.UserId == userId).Select(r => r.ReportJson).FirstOrDefaultAsync(ct);
+        if (json is null) return null;
+        var options = ctx.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        return JsonSerializer.Deserialize<CarReport>(json, options);
+    }
+
     private static async Task<BillingStatus> StatusFor(AppDbContext db, string userId, BillingOptions options, IPaymentProvider? payment, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var used = (await db.Reports.Where(r => r.UserId == userId).Select(r => r.CreatedAt).ToListAsync(ct))
+        var used = (await db.Assessments.Where(a => a.UserId == userId).Select(a => a.CreatedAt).ToListAsync(ct))
             .Count(d => d >= monthStart);
         return new BillingStatus(used, options.FreeReportsPerMonth, Math.Max(0, options.FreeReportsPerMonth - used),
             options.Enforce, payment?.IsConfigured ?? false);

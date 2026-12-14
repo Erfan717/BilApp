@@ -99,7 +99,8 @@ public sealed record MaintenanceSection(
 // --- Historikk og offentlige opplysninger -------------------------------
 
 /// <param name="Status">«ok», «advarsel», «avvik» eller «ikke_kontrollert».</param>
-public sealed record HistoryCheck(string Key, string Label, string Status, string? Value, string Source, string? Note);
+/// <param name="CheckedAt">Når oppslaget ble gjort, når det er gjort mot en ekstern kilde.</param>
+public sealed record HistoryCheck(string Key, string Label, string Status, string? Value, string Source, string? Note, DateTime? CheckedAt = null);
 
 public sealed record Discrepancy(string Field, string InAd, string InRegistry, bool Serious);
 

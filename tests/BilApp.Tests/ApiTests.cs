@@ -194,6 +194,74 @@ public class ApiTests : IClassFixture<ApiTests.Factory>
     public async Task PassordsiderErAapne(string path) =>
         Assert.Equal(HttpStatusCode.OK, (await Client().GetAsync(path)).StatusCode);
 
+    [Fact]
+    public async Task AiErAvUtenNokkelMenRapportenVirker()
+    {
+        var client = await LoggedIn();
+        var eval = await (await client.PostAsJsonAsync("/api/evaluate", Car)).Content.ReadFromJsonAsync<Evaluation>();
+        var res = await client.PostAsJsonAsync("/api/ai/explain", new { reportId = eval!.Id });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
+        var other = await LoggedIn();
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync("/api/ai/explain", new { reportId = eval.Id })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/eksempelrapport")]
+    [InlineData("/sporsmal")]
+    [InlineData("/kontakt")]
+    [InlineData("/personvern")]
+    [InlineData("/vilkar")]
+    public async Task OffentligeSiderVises(string path) =>
+        Assert.Equal(HttpStatusCode.OK, (await Client().GetAsync(path)).StatusCode);
+
+    [Fact]
+    public async Task BetalingssidenKreverInnlogging() =>
+        Assert.Equal(HttpStatusCode.Redirect, (await Client().GetAsync("/betaling")).StatusCode);
+
+    [Fact]
+    public async Task EksempelrapportenErGratisOgFullstendig()
+    {
+        var res = await Client().GetFromJsonAsync<Evaluation>("/api/example-report");
+        Assert.True(res!.Ok);
+        Assert.InRange(res.Score!.Total, 1, 10);
+    }
+
+    public async Task SlettetRapportGirIkkeVurderingenTilbake()
+    {
+        var client = await LoggedIn();
+        var eval = await (await client.PostAsJsonAsync("/api/evaluate", Car)).Content.ReadFromJsonAsync<Evaluation>();
+        await client.DeleteAsync($"/api/reports/{eval!.Id}");
+        Assert.Equal(1, (await client.GetFromJsonAsync<Billing>("/api/billing"))!.UsedThisMonth);
+    }
+
+    [Fact]
+    public async Task BearerInnloggingErSlaattAv()
+    {
+        var res = await Client().PostAsJsonAsync("/api/auth/login", new { email = "a@eksempel.no", password = "hemmelig123" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = "x" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task ByttPassordKreverNaavaerende()
+    {
+        var client = await LoggedIn();
+        var wrong = await client.PostAsJsonAsync("/api/account/password", new { currentPassword = "feil", newPassword = "nyttpassord1" });
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        var ok = await client.PostAsJsonAsync("/api/account/password", new { currentPassword = "hemmelig123", newPassword = "nyttpassord1" });
+        Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/vurder", "/vurder")]
+    [InlineData("/rapport?id=1", "/rapport?id=1")]
+    [InlineData("//evil.no", "/vurder")]
+    [InlineData("/\t/evil.no", "/vurder")]
+    [InlineData("/\\evil.no", "/vurder")]
+    [InlineData("https://evil.no", "/vurder")]
+    public void ReturAdresseMaaVaereLokal(string input, string expected) =>
+        Assert.Equal(expected, BilApp.Web.Auth.AccountEndpoints.SafeReturn(input.Replace("\\t", "\t")));
+
     private sealed record ListItem(Guid Id, string Title, double Score);
     private sealed record Saved(Guid Id, Evaluation Report);
     private sealed record Billing(int UsedThisMonth, bool PaymentAvailable);

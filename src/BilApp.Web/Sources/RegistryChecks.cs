@@ -3,7 +3,10 @@ using BilApp.Web.Evaluation;
 namespace BilApp.Web.Sources;
 
 /// <summary>Resultat av et registeroppslag. <c>Checked = false</c> betyr at vi ikke kunne kontrollere.</summary>
-public sealed record RegistryResult(bool Checked, string Status, string? Value, string Source, string? Note);
+/// <remarks>
+/// For heftelser: et registrert pantebeløp er ikke det samme som gjenværende gjeld, og skal aldri vises som det.
+/// </remarks>
+public sealed record RegistryResult(bool Checked, string Status, string? Value, string Source, string? Note, DateTime? CheckedAt = null);
 
 /// <summary>
 /// Heftelser i Løsøreregisteret (Brønnøysundregistrene).

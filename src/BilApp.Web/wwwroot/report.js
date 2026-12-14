@@ -1,12 +1,13 @@
-// Tegner hele rapporten fra /api/evaluate. Brukes både rett etter vurderingen og for lagrede rapporter.
-// Markeringen er bevisst enkel og semantisk, med klasser og data-attributter som designet kan style.
-import { mountBid } from './bid.js';
+// Tegner rapporten fra /api/evaluate i fire faner: Oversikt, Verditap, Tilstand og Bud.
+// Oversikten viser bare det viktigste. Detaljene ligger i trekkspill, så rapporten er kort å lese.
+// Brukes rett etter vurderingen, for lagrede rapporter og for eksempelrapporten.
 
 export const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
 const km = (n) => `${Math.round(n).toLocaleString('nb-NO')} km`;
-const dec = (n) => Number(n).toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const dec = (n) => Number(n).toLocaleString('nb-NO', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const tone = (score) => (score >= 7 ? 'good' : score >= 5 ? 'warn' : 'bad');
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
 const STATUS = { ok: 'OK', advarsel: 'Advarsel', avvik: 'Avvik', ikke_kontrollert: 'Ikke kontrollert' };
 const STATUS_TONE = { ok: 'good', advarsel: 'warn', avvik: 'bad', ikke_kontrollert: 'neutral' };
@@ -14,246 +15,273 @@ const AD_KIND = {
   rodt_flagg: 'Røde flagg',
   uklar: 'Uklare formuleringer',
   dokumenter: 'Bør dokumenteres',
-  positiv: 'Positive opplysninger',
+  positiv: 'Positivt',
   mangler: 'Mangler i annonsen',
 };
-const SEVERITY_TONE = { høy: 'bad', middels: 'warn', lav: 'neutral' };
+const SEVERITY = { høy: ['bad', 'Alvorlig'], middels: ['warn', 'Kjent problem'], lav: ['neutral', 'Verdt å sjekke'] };
+const TABS = [['oversikt', 'Oversikt'], ['verditap', 'Verditap'], ['tilstand', 'Tilstand'], ['bud', 'Bud']];
 
-function section(id, title, body, extraClass = '') {
-  return `<section class="report-section ${extraClass}" id="r-${id}" aria-labelledby="r-${id}-h">
-    <h2 class="section-title" id="r-${id}-h">${esc(title)}</h2>${body}</section>`;
+export const CAR_ICON = `<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+  <path d="M3 20v-4.5c0-1.4.9-2.6 2.2-3l8.3-2.6 7.6-6c1-.8 2.2-1.2 3.4-1.2h14.2c1.4 0 2.7.6 3.6 1.6l5.6 6.2 9 1.6c2 .4 3.4 2.1 3.4 4.1V20"/>
+  <circle cx="15" cy="21" r="4.5"/><circle cx="49" cy="21" r="4.5"/><path d="M19.5 21h25M3 20h7M54 20h7M21 10.5h32"/></svg>`;
+
+const list = (items) => (items.length ? `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '');
+const rows = (pairs, cls = '') => `<dl class="rows ${cls}">${pairs.filter(Boolean).map(([k, v, c]) =>
+  `<div${c ? ` class="${c}"` : ''}><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const acc = (title, body, { open = false, count = '' } = {}) => `
+  <details class="acc"${open ? ' open' : ''}>
+    <summary>${esc(title)}${count ? `<span class="count">${esc(count)}</span>` : ''}</summary>
+    <div class="acc-body">${body}</div>
+  </details>`;
+
+// --- Det viktigste: kort overskrift og punktene kjøperen bør sjekke først ---------------------
+
+/** Kort dom over prisen, eller en advarsel hvis noe overstyrer poengsummen. */
+export function headline(r) {
+  if (r.score.overrides.length) return r.score.total <= 2.9 ? 'Vær forsiktig' : 'Sjekk dette først';
+  const d = r.price.diffPercent;
+  if (d > 8) return 'Prisen er høy';
+  if (d > 3) return 'Prisen er litt høy';
+  if (d < -15) return 'Prisen er uvanlig lav';
+  if (d < -3) return 'Prisen er god';
+  return 'Prisen er rimelig';
 }
 
-function list(items) {
-  return items.length ? `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
+function priceSentence(p) {
+  if (p.diffKr > 0) return `Selger ber om ${kr(p.diffKr)} mer enn vi anslår at bilen er verdt.`;
+  if (p.diffKr < 0) return `Annonseprisen er ${kr(-p.diffKr)} under det vi anslår at bilen er verdt.`;
+  return 'Annonseprisen er omtrent det vi anslår at bilen er verdt.';
 }
 
-function gauge(score) {
-  const r = 54;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - score / 10);
+/** Siste setning i en tekst, brukt som kort råd («Krev tilstandstest før kjøp.»). */
+const lastSentence = (t) => (t ?? '').split(/(?<=[.!?])\s+/).filter(Boolean).pop() ?? '';
+
+/**
+ * Punktene kjøperen bør sjekke, viktigst først. Bare ting som allerede står i rapporten.
+ * title: kort navn, text: forklaring, action: kort råd som kan stå i oversikten.
+ */
+export function findings(r) {
+  const out = [];
+  const add = (title, text, action = text) => {
+    if (text && !out.some((f) => f.title === title)) out.push({ title, text, action });
+  };
+  r.score.overrides.forEach((o) => add('Viktig', o.reason, ''));
+  r.history.discrepancies.forEach((d) => add(`Avvik: ${d.field}`,
+    `Annonsen sier «${d.inAd}», registeret sier «${d.inRegistry}».`, 'Be selger forklare avviket før du byr.'));
+  r.history.checks.filter((c) => c.status === 'avvik').forEach((c) => add(c.label, c.note ?? c.value));
+  const ad = r.adText.analyzed ? r.adText.findings : [];
+  ad.filter((f) => f.kind === 'rodt_flagg').forEach((f) =>
+    add(cap(f.topic.split(':')[0].replace(/[«»]/g, '')), f.explanation, lastSentence(f.explanation)));
+  const service = r.quality.fields.find((f) => f.key === 'serviceHistory');
+  if (service?.status === 'mangler' && !ad.some((f) => f.topic === 'Servicehistorikk')) {
+    add('Servicehistorikk', 'Servicehistorikken er ikke oppgitt. Be om kvittering fra siste service.',
+      'Be om dokumentasjon på siste service før du byr.');
+  }
+  r.reliability.faults.filter((f) => f.severity === 'høy').forEach((f) => add(f.title, f.whatToCheck[0] ?? f.sellerQuestions[0]));
+  ad.filter((f) => f.kind === 'dokumenter').forEach((f) => add(f.topic, f.question ?? f.explanation));
+  r.maintenance.next12Months.filter((i) => i.status === 'forfaller' && i.costHigh >= 2000).forEach((i) =>
+    add(i.title, `${i.when}. Anslått ${kr(i.costLow)}–${kr(i.costHigh)}. Spør om det er gjort, eller ta det med i budet.`,
+      `Spør om ${i.title.toLowerCase()} er gjort.`));
+  r.reliability.faults.filter((f) => f.severity === 'middels').forEach((f) => add(f.title, f.whatToCheck[0] ?? f.sellerQuestions[0]));
+  r.history.checks.filter((c) => c.status === 'advarsel').forEach((c) => add(c.label, c.note ?? c.value));
+  if (r.history.liens.status !== 'ok') {
+    add('Heftelser', r.history.liens.note ?? r.history.liens.value, 'Sjekk heftelser i Løsøreregisteret før du betaler.');
+  }
+  ad.filter((f) => f.kind === 'uklar' || f.kind === 'mangler').forEach((f) => add(f.topic, f.question ?? f.explanation));
+  return out;
+}
+
+const findingList = (items) => `<ul class="finding-list">${items.map((f) =>
+  `<li><strong>${esc(f.title)}</strong><p>${esc(f.text)}</p></li>`).join('')}</ul>`;
+
+// --- Faner ------------------------------------------------------------------------------------
+
+function overview(r, top) {
+  const p = r.price;
+  const s = r.score;
+  const first = top.find((f) => f.action);
+  const shown = top.slice(0, 3);
   return `
-    <div class="gauge tone-${tone(score)}" role="img" aria-label="Poengsum ${dec(score)} av 10">
-      <svg viewBox="0 0 132 132" aria-hidden="true">
-        <circle class="track" cx="66" cy="66" r="${r}" fill="none" stroke-width="12"/>
-        <circle class="bar" cx="66" cy="66" r="${r}" fill="none" stroke="currentColor" stroke-width="12"
-          stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-offset="${offset}"/>
-      </svg>
-      <div class="value"><strong>${dec(score)}</strong><span>av 10</span></div>
+    ${s.overrides.length ? `<div class="notice tone-bad" role="alert"><strong>Viktig:</strong>${list(s.overrides.map((o) => o.reason))}</div>` : ''}
+    <div class="overview">
+      <div>
+        <p class="score-line">Vår vurdering <strong>${dec(s.total)}/10</strong></p>
+        <h2 class="headline">${esc(headline(r))}</h2>
+        <p class="lead">${esc(priceSentence(p))}${first ? ` ${esc(first.action)}` : ''}</p>
+        <button type="button" class="btn primary cta" data-goto="bud">Beregn et bud <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+      <div class="price-panel">
+        ${rows([
+          ['Annonsepris', kr(p.askingPrice)],
+          ['Anslått verdi', kr(p.marketValue)],
+          ['Prisintervall', `${kr(p.low)}–${kr(p.high)}`],
+          ['Sikkerhet i anslaget', esc(cap(p.confidence))],
+        ])}
+        <button type="button" class="link accent-link method-link" aria-expanded="false" aria-controls="r-method">Slik er prisen beregnet</button>
+        <div class="method" id="r-method" hidden>
+          <p>${esc(p.conclusion)}</p>
+          <p>${esc(p.basis)}</p>
+          ${list(p.notes)}
+        </div>
+      </div>
+    </div>
+    <div class="overview-more">
+      ${acc('Hva bør du sjekke før kjøp?', shown.length
+        ? findingList(shown) + (top.length > 3 ? `<p><button type="button" class="link" data-goto="tilstand">Se alle ${top.length} punktene under Tilstand</button></p>` : '')
+        : '<p>Vi fant ingen spesielle forhold å sjekke. Ta likevel en tilstandstest før du kjøper.</p>')}
+      ${acc('Slik er poengsummen regnet ut', scoreBreakdown(r))}
+      <div data-ai hidden>
+        ${acc('Forklaring i vanlig språk (AI)', `
+          <p class="hint">Skrevet av AI ut fra tallene i rapporten. AI regner ikke ut noe selv, og svar med tall som ikke står i rapporten, blir forkastet.</p>
+          <button type="button" class="btn secondary small" id="ai-explain">Forklar rapporten</button>
+          <p id="ai-explain-text" class="ai-text" role="status" aria-live="polite"></p>`)}
+      </div>
     </div>`;
 }
 
-function summary(r) {
+function scoreBreakdown(r) {
   const s = r.score;
-  const car = r.car;
-  return `
-    <section class="report-section report-summary" aria-labelledby="r-sum-h">
-      <div class="summary">
-        ${gauge(s.total)}
-        <div>
-          <h2 class="verdict tone-${tone(s.total)}" id="r-sum-h">${esc(s.verdict)}</h2>
-          <p class="report-car">${esc(car.make)} ${esc(car.model)} · ${car.year}${car.km != null ? ` · ${km(car.km)}` : ''} · ${kr(car.price)}</p>
-          <p data-reliability="${esc(s.reliability)}">${esc(s.reliabilityReason)}</p>
-        </div>
-      </div>
-      ${s.overrides.length ? `<div class="notice tone-bad" role="alert"><strong>Viktig:</strong>${list(s.overrides.map((o) => o.reason))}</div>` : ''}
-      ${r.history.liens.status !== 'ok' ? `<p class="notice tone-warn" data-liens="${esc(r.history.liens.status)}"><strong>Heftelser:</strong> ${esc(r.history.liens.note ?? r.history.liens.value ?? '')}</p>` : ''}
-    </section>`;
-}
-
-function scoreBreakdown(s) {
-  const rows = s.categories.map((c) => `
+  const q = r.quality;
+  const body = s.categories.map((c) => `
     <tr data-key="${esc(c.key)}">
       <th scope="row">${esc(c.label)}</th>
       <td>${c.weight} %</td>
       <td>${c.score == null ? '<span class="muted">Ikke vurdert</span>' : `<span class="tone-${tone(c.score)}">${dec(c.score)}</span>`}</td>
       <td>${esc(c.explanation)}</td>
     </tr>`).join('');
-  return section('poeng', 'Slik er poengsummen regnet ut', `
+  return `
+    <p>${esc(s.verdict)}. ${esc(s.reliabilityReason)}</p>
     <div class="table-wrap"><table class="score-table">
-      <thead><tr><th scope="col">Kategori</th><th scope="col">Vekt</th><th scope="col">Poeng</th><th scope="col">Begrunnelse</th></tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr><th scope="row">Samlet</th><td>100 %</td><td>${dec(s.total)}</td><td>${esc(s.verdict)}</td></tr></tfoot>
+      <thead><tr><th scope="col">Del</th><th scope="col">Vekt</th><th scope="col">Poeng</th><th scope="col">Begrunnelse</th></tr></thead>
+      <tbody>${body}</tbody>
     </table></div>
-    <p class="basis">${esc(s.explanation)}</p>`);
+    <p class="basis">${esc(s.explanation)}</p>
+    <p class="basis">Datagrunnlaget er ${q.percent} % komplett.${q.improvements.length ? ` ${esc(q.improvements.join(' '))}` : ''}</p>`;
 }
 
-function quality(q) {
-  const missing = q.fields.filter((f) => f.status === 'mangler');
-  return section('data', 'Datagrunnlag', `
-    <p><strong>${q.percent} %</strong> komplett (${esc(q.level)}).</p>
-    <meter min="0" max="100" low="55" high="75" optimum="100" value="${q.percent}">${q.percent} %</meter>
-    ${q.improvements.length ? `<h3>Dette vil forbedre vurderingen</h3>${list(q.improvements)}` : ''}
-    ${missing.length ? `<p class="muted">Mangler: ${esc(missing.map((f) => f.label.toLowerCase()).join(', '))}.</p>` : ''}`);
-}
-
-function priceBar(p) {
-  const min = Math.min(p.low, p.askingPrice) * 0.85;
-  const max = Math.max(p.high, p.askingPrice) * 1.12;
-  const pos = (v) => `${(((v - min) / (max - min)) * 100).toFixed(1)}%`;
-  return `
-    <div class="pricebar" aria-hidden="true">
-      <div class="range" style="left:${pos(p.low)};right:calc(100% - ${pos(p.high)})"></div>
-      <span class="marker-label top" style="left:${pos(p.marketValue)}">Markedsverdi</span>
-      <div class="marker fair" style="left:${pos(p.marketValue)}"></div>
-      <div class="marker ask" style="left:${pos(p.askingPrice)}"></div>
-      <span class="marker-label bottom" style="left:${pos(p.askingPrice)}">Annonsepris</span>
-    </div>`;
-}
-
-function price(p) {
-  const diff = p.diffKr > 0 ? `${kr(p.diffKr)} over` : p.diffKr < 0 ? `${kr(-p.diffKr)} under` : 'Lik';
-  return section('pris', 'Markedspris og prisvurdering', `
-    <p class="conclusion">${esc(p.conclusion)}</p>
-    <dl class="figures">
-      <div><dt>Annonsepris</dt><dd>${kr(p.askingPrice)}</dd></div>
-      <div><dt>Estimert markedsverdi</dt><dd>${kr(p.marketValue)}</dd></div>
-      <div><dt>Normalt prisintervall</dt><dd>${kr(p.low)}–${kr(p.high)}</dd></div>
-      <div><dt>Prisavvik</dt><dd class="${p.diffKr > 0 ? 'tone-bad' : 'tone-good'}">${diff} (${p.diffPercent > 0 ? '+' : ''}${dec(p.diffPercent)} %)</dd></div>
-      <div><dt>Sikkerhet</dt><dd>${esc(p.confidence)}</dd></div>
-    </dl>
-    ${priceBar(p)}
-    <p class="basis">Grunnlag: ${esc(p.basis)}</p>
-    ${list(p.notes)}`);
-}
-
-function depreciationChart(d) {
-  const w = 600, h = 240, padL = 70, padR = 16, padT = 16, padB = 32;
-  const pts = [{ years: 0, value: d.startValue, low: d.startValue, high: d.startValue }, ...d.points];
-  const maxV = Math.max(d.askingPrice, ...pts.map((p) => p.high)) * 1.05;
-  const minV = Math.min(...pts.map((p) => p.low)) * 0.9;
-  const x = (t) => padL + (t / 5) * (w - padL - padR);
+function depreciationChart(d, years) {
+  const w = 640, h = 260, padL = 8, padR = 120, padT = 20, padB = 36;
+  const pts = [{ years: 0, value: d.startValue, low: d.startValue, high: d.startValue }, ...d.points.slice(0, years)];
+  const maxV = Math.max(...pts.map((p) => p.high)) * 1.04;
+  const minV = Math.min(...pts.map((p) => p.low)) * 0.94;
+  const x = (t) => padL + (t / years) * (w - padL - padR);
   const y = (v) => padT + (1 - (v - minV) / (maxV - minV)) * (h - padT - padB);
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.years).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
-  const band = [...pts.map((p) => `${x(p.years).toFixed(1)},${y(p.high).toFixed(1)}`),
-    ...pts.slice().reverse().map((p) => `${x(p.years).toFixed(1)},${y(p.low).toFixed(1)}`)].join(' ');
-  const ticks = [0, 1, 2, 3, 4, 5].map((t) => `<text x="${x(t)}" y="${h - 8}" text-anchor="middle">${t === 0 ? 'I dag' : `${t} år`}</text>`).join('');
-  const yTicks = [minV, (minV + maxV) / 2, maxV].map((v) => `<text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v / 1000)}k</text>`).join('');
+  const f = (n) => n.toFixed(1);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${f(x(p.years))},${f(y(p.value))}`).join(' ');
+  const band = [...pts.map((p) => `${f(x(p.years))},${f(y(p.high))}`), ...pts.slice().reverse().map((p) => `${f(x(p.years))},${f(y(p.low))}`)].join(' ');
+  const end = pts[pts.length - 1];
+  const ticks = pts.map((p) => `<text x="${f(x(p.years))}" y="${h - 8}" text-anchor="${p.years === 0 ? 'start' : 'middle'}">${p.years === 0 ? 'I dag' : `${p.years} år`}</text>`).join('');
   return `
-    <svg class="dep-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Graf over forventet verdi de neste fem årene">
+    <svg class="dep-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Forventet verdi faller fra ${kr(d.startValue)} i dag til ${kr(end.value)} om ${end.years} år">
+      <line class="dep-grid" x1="${padL}" x2="${w - padR + 20}" y1="${h - padB}" y2="${h - padB}"/>
       <polygon class="dep-band" points="${band}"/>
-      <line class="dep-asking" x1="${padL}" x2="${w - padR}" y1="${y(d.askingPrice)}" y2="${y(d.askingPrice)}"/>
-      <text class="dep-asking-label" x="${w - padR}" y="${y(d.askingPrice) - 6}" text-anchor="end">Annonsepris</text>
-      <path class="dep-line" d="${line}" fill="none"/>
-      ${pts.map((p) => `<circle class="dep-point" data-year="${p.years}" cx="${x(p.years)}" cy="${y(p.value)}" r="4"/>`).join('')}
-      <g class="dep-axis">${ticks}${yTicks}</g>
+      <path class="dep-line" d="${line}"/>
+      <circle class="dep-point" cx="${f(x(end.years))}" cy="${f(y(end.value))}" r="5"/>
+      <text class="dep-end" x="${f(x(end.years) + 14)}" y="${f(y(end.value) + 6)}">${kr(end.value)}</text>
+      <g class="dep-axis">${ticks}</g>
     </svg>`;
 }
 
 function depreciation(d) {
-  return section('verditap', 'Verditap og fremtidig salgsverdi', `
-    ${depreciationChart(d)}
-    <div class="dep-control">
-      <label for="dep-years">Tidshorisont: <output id="dep-years-out">3 år</output></label>
-      <input type="range" id="dep-years" min="1" max="5" step="1" value="3">
-    </div>
-    <dl class="figures" id="dep-figures" aria-live="polite"></dl>
-    <details class="explain"><summary>Slik er det beregnet</summary>
-      <p>${esc(d.explanation)}</p><p>${esc(d.uncertainty)}</p>
-      <p>Standard kjørelengde: ${km(d.assumedKmPerYear)} i året.</p>
-    </details>
-    <div class="table-wrap"><table class="dep-table">
-      <caption class="sr-only">Forventet verdi per år</caption>
-      <thead><tr><th scope="col">År</th><th scope="col">Forventet verdi</th><th scope="col">Intervall</th><th scope="col">Naturlig verditap</th><th scope="col">Tap ved kjøp til annonsepris</th></tr></thead>
-      <tbody>${d.points.map((p) => `<tr><th scope="row">${p.years}</th><td>${kr(p.value)}</td><td>${kr(p.low)}–${kr(p.high)}</td><td>${kr(p.lossKr)} (${dec(p.lossPercent)} %)</td><td>${kr(p.lossFromAsking)}</td></tr>`).join('')}</tbody>
-    </table></div>`);
-}
-
-function mountDepreciation(root, d) {
-  const input = root.querySelector('#dep-years');
-  if (!input) return;
-  const update = () => {
-    const p = d.points[input.valueAsNumber - 1];
-    root.querySelector('#dep-years-out').textContent = `${p.years} år`;
-    root.querySelector('#dep-figures').innerHTML = `
-      <div><dt>Estimert salgsverdi</dt><dd>${kr(p.value)} <small>(${kr(p.low)}–${kr(p.high)})</small></dd></div>
-      <div><dt>Naturlig verditap</dt><dd>${kr(p.lossKr)} (${dec(p.lossPercent)} %)</dd></div>
-      <div><dt>Per måned</dt><dd>${kr(p.monthlyLoss)}</dd></div>
-      <div><dt>Tap ved kjøp til annonsepris</dt><dd>${kr(p.lossFromAsking)}</dd></div>`;
-    root.querySelectorAll('.dep-point').forEach((c) => c.classList.toggle('active', Number(c.dataset.year) === p.years));
-  };
-  input.addEventListener('input', update);
-  update();
+  const years = Math.min(3, d.points.length);
+  const p = d.points[years - 1];
+  return `
+    <div class="panel-narrow">
+      <h2>Verdi om tre år</h2>
+      ${rows([['Anslått verdi i dag', kr(d.startValue)]])}
+      ${depreciationChart(d, years)}
+      ${rows([
+        ['Forventet verditap', kr(p.lossKr)],
+        ['Tap ved kjøp til annonsepris', kr(p.lossFromAsking)],
+      ], 'no-top')}
+      <div class="overview-more">
+        ${acc('Se alle fem årene', `
+          <div class="table-wrap"><table class="dep-table">
+            <caption class="sr-only">Forventet verdi per år</caption>
+            <thead><tr><th scope="col">År</th><th scope="col">Forventet verdi</th><th scope="col">Intervall</th><th scope="col">Verditap</th><th scope="col">Per måned</th></tr></thead>
+            <tbody>${d.points.map((x) => `<tr><th scope="row">${x.years}</th><td>${kr(x.value)}</td><td>${kr(x.low)}–${kr(x.high)}</td><td>${kr(x.lossKr)} (${dec(x.lossPercent)} %)</td><td>${kr(x.monthlyLoss)}</td></tr>`).join('')}</tbody>
+          </table></div>`)}
+        ${acc('Slik er verditapet beregnet', `<p>${esc(d.explanation)}</p><p>${esc(d.uncertainty)}</p><p>Vi regner med ${km(d.assumedKmPerYear)} i året.</p>`)}
+      </div>
+    </div>`;
 }
 
 function faults(rel) {
   if (!rel.hasModelData) {
-    return section('feil', 'Kjente feil, svakheter og styrker', `
-      <p>Vi har ikke kvalitetssikrede data om denne modellen ennå. Vi viser derfor ingen kjente feil, i stedet for å gjette.</p>
-      <p class="basis">${esc(rel.disclaimer)}</p>`);
+    return `<p>Vi har ikke kvalitetssikrede data om denne modellen ennå. Derfor viser vi ingen kjente feil, i stedet for å gjette.</p>
+      <p class="basis">${esc(rel.disclaimer)}</p>`;
   }
-  const faultHtml = rel.faults.map((f) => `
+  const items = rel.faults.map((f) => {
+    const [t, label] = SEVERITY[f.severity] ?? SEVERITY.lav;
+    return `
     <article class="fault" data-severity="${esc(f.severity)}">
-      <h3><span class="tag tone-${SEVERITY_TONE[f.severity]}">${esc(f.severity === 'høy' ? 'Alvorlig' : f.severity === 'middels' ? 'Kjent problem' : 'Verdt å sjekke')}</span> ${esc(f.title)}</h3>
+      <p class="tag tone-${t}">${label}</p>
+      <h3>${esc(f.title)}</h3>
       <p>${esc(f.description)}</p>
-      <dl class="fault-facts">
-        <div><dt>Dokumentert forekomst</dt><dd>${esc(f.occurrence ?? 'Ikke dokumentert')}</dd></div>
-        <div><dt>Typisk kilometerstand</dt><dd>${esc(f.typicalKm ?? 'Ikke dokumentert')}</dd></div>
-        <div><dt>Reparasjonskostnad</dt><dd>${f.repairCost ? `${kr(f.repairCost[0])}–${kr(f.repairCost[1])}` : 'Ikke dokumentert'}</dd></div>
-      </dl>
-      ${f.symptoms.length ? `<h4>Vanlige symptomer</h4>${list(f.symptoms)}` : ''}
-      ${f.whatToCheck.length ? `<h4>Hva du bør undersøke</h4>${list(f.whatToCheck)}` : ''}
-      <h4>Spørsmål til selger</h4>${list(f.sellerQuestions)}
+      ${f.occurrence || f.typicalKm || f.repairCost ? `<dl class="fault-facts">
+        ${f.occurrence ? `<div><dt>Forekomst</dt><dd>${esc(f.occurrence)}</dd></div>` : ''}
+        ${f.typicalKm ? `<div><dt>Typisk km</dt><dd>${esc(f.typicalKm)}</dd></div>` : ''}
+        ${f.repairCost ? `<div><dt>Reparasjon</dt><dd>${kr(f.repairCost[0])}–${kr(f.repairCost[1])}</dd></div>` : ''}
+      </dl>` : ''}
+      ${f.whatToCheck.length ? `<h4>Sjekk</h4>${list(f.whatToCheck)}` : ''}
+      ${f.sellerQuestions.length ? `<h4>Spør selger</h4>${list(f.sellerQuestions)}` : ''}
       <p class="source">${f.sources.length ? `Kilder: ${esc(f.sources.join(', '))}` : 'Kilde mangler.'} ${f.verified ? '' : '<span class="unverified">Ikke kvalitetssikret</span>'}</p>
-    </article>`).join('');
+    </article>`;
+  }).join('');
   const strengths = rel.strengths.map((s) => `<li><strong>${esc(s.title)}:</strong> ${esc(s.description)}${s.verified ? '' : ' <span class="unverified">Ikke kvalitetssikret</span>'}</li>`).join('');
-  return section('feil', 'Kjente feil, svakheter og styrker', `
-    <p class="basis">${esc(rel.disclaimer)}</p>
-    ${rel.faults.length ? faultHtml : `<p>Ingen kjente svakheter i vår database for ${esc(rel.matchedModel)} i denne årsmodellen.</p>`}
-    <h3>Kjente styrker</h3>
-    ${strengths ? `<ul>${strengths}</ul>` : '<p class="muted">Ingen dokumenterte styrker registrert for modellen ennå.</p>'}`);
+  return `
+    ${rel.faults.length ? items : `<p>Ingen kjente svakheter i vår database for ${esc(rel.matchedModel)} i denne årsmodellen.</p>`}
+    <h4>Kjente styrker</h4>
+    ${strengths ? `<ul>${strengths}</ul>` : '<p class="muted">Ingen dokumenterte styrker registrert for modellen ennå.</p>'}
+    <p class="basis">${esc(rel.disclaimer)}</p>`;
 }
 
 function maintenance(m) {
-  const rows = (items) => items.map((i) => `
+  const items = m.next24Months.length ? m.next24Months : m.next12Months;
+  const body = items.map((i) => `
     <tr data-status="${esc(i.status)}">
-      <th scope="row">${esc(i.title)}</th><td>${esc(i.when)}</td><td>${kr(i.costLow)}–${kr(i.costHigh)}</td>
-      <td>${esc(i.status === 'betinget' ? 'Gjelder kanskje' : i.status === 'forfaller' ? 'Forfaller' : 'Ukjent om utført')}</td>
-      <td class="muted">${esc(i.basis)}</td>
+      <th scope="row">${esc(i.title)}${i.status === 'betinget' ? ' <span class="muted">(gjelder kanskje)</span>' : ''}</th>
+      <td>${esc(i.when)}</td><td>${kr(i.costLow)}–${kr(i.costHigh)}</td>
     </tr>`).join('');
-  const table = (items, caption) => items.length ? `
-    <div class="table-wrap"><table class="maint-table">
-      <caption>${esc(caption)}</caption>
-      <thead><tr><th scope="col">Hva</th><th scope="col">Når</th><th scope="col">Pris</th><th scope="col">Status</th><th scope="col">Grunnlag</th></tr></thead>
-      <tbody>${rows(items)}</tbody>
-    </table></div>` : `<p class="muted">${esc(caption)}: ingenting planlagt.</p>`;
-  const later = m.next24Months.filter((i) => !m.next12Months.includes(i) && !m.next12Months.some((n) => n.title === i.title));
-  return section('vedlikehold', 'Vedlikeholdskostnader', `
-    <dl class="figures">
-      <div><dt>Neste 12 måneder</dt><dd>${kr(m.total12[0])}–${kr(m.total12[1])}</dd></div>
-      <div><dt>Neste 24 måneder</dt><dd>${kr(m.total24[0])}–${kr(m.total24[1])}</dd></div>
-    </dl>
-    ${table(m.next12Months, 'Neste 12 måneder')}
-    ${table(later, 'Mellom 12 og 24 måneder')}
-    <p class="basis">${esc(m.disclaimer)}</p>`);
+  return `
+    ${rows([
+      ['Neste 12 måneder', `${kr(m.total12[0])}–${kr(m.total12[1])}`],
+      ['Neste 24 måneder', `${kr(m.total24[0])}–${kr(m.total24[1])}`],
+    ])}
+    ${body ? `<div class="table-wrap"><table class="maint-table">
+      <thead><tr><th scope="col">Hva</th><th scope="col">Når</th><th scope="col">Pris</th></tr></thead>
+      <tbody>${body}</tbody></table></div>` : '<p class="muted">Ingenting planlagt de neste 24 månedene.</p>'}
+    <p class="basis">${esc(m.disclaimer)}</p>`;
 }
 
-function history(h) {
+function registry(h) {
+  const checked = (at) => (at ? `, kontrollert ${new Date(at).toLocaleString('nb-NO')}` : '');
   const row = (c) => `
     <tr data-status="${esc(c.status)}">
       <th scope="row">${esc(c.label)}</th>
       <td><span class="tag tone-${STATUS_TONE[c.status] ?? 'neutral'}">${esc(STATUS[c.status] ?? c.status)}</span></td>
-      <td>${esc(c.value ?? '–')}</td>
-      <td class="muted">${esc(c.note ?? '')} <small>Kilde: ${esc(c.source)}</small></td>
+      <td>${esc(c.value ?? '–')}${c.note ? `<br><small class="muted">${esc(c.note)}</small>` : ''}<br><small class="muted">Kilde: ${esc(c.source)}${checked(c.checkedAt)}</small></td>
     </tr>`;
-  return section('historikk', 'Kjøretøyhistorikk og offentlige opplysninger', `
+  const allUnchecked = h.checks.every((c) => c.status === 'ikke_kontrollert');
+  return `
     ${h.discrepancies.length ? `<div class="notice tone-bad"><strong>Avvik mellom annonsen og registeret</strong>
       <ul>${h.discrepancies.map((d) => `<li>${esc(d.field)}: annonsen sier «${esc(d.inAd)}», registeret sier «${esc(d.inRegistry)}».</li>`).join('')}</ul></div>` : ''}
+    ${allUnchecked ? '<p>Bilen er ikke slått opp hos Statens vegvesen. Legg inn registreringsnummeret for å kontrollere EU-kontroll, import og tekniske data.</p>' : ''}
     <div class="table-wrap"><table class="history-table">
-      <thead><tr><th scope="col">Opplysning</th><th scope="col">Status</th><th scope="col">Verdi</th><th scope="col">Merknad</th></tr></thead>
+      <thead><tr><th scope="col">Opplysning</th><th scope="col">Status</th><th scope="col">Verdi</th></tr></thead>
       <tbody>${h.checks.map(row).join('')}</tbody>
     </table></div>
-    <h3>Heftelser</h3>
-    <p data-status="${esc(h.liens.status)}"><span class="tag tone-${STATUS_TONE[h.liens.status] ?? 'neutral'}">${esc(STATUS[h.liens.status] ?? h.liens.status)}</span> ${esc(h.liens.note ?? h.liens.value ?? '')}</p>
-    <p class="basis">Heftelser gir ikke poengtrekk, men vises som egen advarsel.</p>`);
+    <h4>Heftelser</h4>
+    <p data-status="${esc(h.liens.status)}"><span class="tag tone-${STATUS_TONE[h.liens.status] ?? 'neutral'}">${esc(STATUS[h.liens.status] ?? h.liens.status)}</span>
+      ${esc(h.liens.value ?? '')} ${esc(h.liens.note ?? '')}${h.liens.checkedAt ? ` <small>Kontrollert ${new Date(h.liens.checkedAt).toLocaleString('nb-NO')}.</small>` : ''}</p>`;
 }
 
 function adText(a) {
-  if (!a.analyzed) return section('annonse', 'Analyse av annonsetekst', `<p class="muted">${esc(a.note)}</p>`);
+  if (!a.analyzed) return `<p class="muted">${esc(a.note)}</p>`;
   const groups = Object.entries(AD_KIND).map(([kind, title]) => {
     const items = a.findings.filter((f) => f.kind === kind);
     if (!items.length) return '';
-    return `<h3 data-kind="${kind}">${esc(title)} <span class="count">${items.length}</span></h3>
+    return `<h4 data-kind="${kind}">${esc(title)}</h4>
       <ul class="ad-findings">${items.map((f) => `
         <li data-kind="${kind}">
           <strong>${esc(f.topic)}</strong>
@@ -262,71 +290,233 @@ function adText(a) {
           ${f.question ? `<p class="question">Spør selger: ${esc(f.question)}</p>` : ''}
         </li>`).join('')}</ul>`;
   }).join('');
-  return section('annonse', 'Analyse av annonsetekst', `${groups}<p class="basis">${esc(a.note)}</p>`);
+  return `${groups}<p class="basis">${esc(a.note)}</p>`;
 }
 
-function negotiation(n, p) {
-  return section('forhandling', 'Forhandling og anbefalt kjøpspris', `
-    <dl class="figures">
-      <div><dt>Anbefalt startbud</dt><dd>${kr(n.startBid)}</dd></div>
-      <div><dt>Anbefalt kjøpspris</dt><dd>${kr(n.targetPrice)}</dd></div>
-      <div><dt>Anbefalt makspris</dt><dd>${kr(n.maxPrice)}</dd></div>
-      <div><dt>Potensiell besparelse</dt><dd>${kr(n.potentialSaving)}</dd></div>
-    </dl>
-    <h3>Forhandlingsargumenter</h3>
-    ${list(n.arguments)}
-    <h3>Budkalkulator</h3>
-    <div id="report-bid" class="bid"></div>
-    <h3>Melding til selger</h3>
-    <p class="hint">Rediger meldingen før du kopierer den. Ingenting sendes fra BilApp.</p>
-    <label class="sr-only" for="seller-message">Melding til selger</label>
-    <textarea id="seller-message" rows="12">${esc(n.sellerMessage)}</textarea>
-    <div class="row">
-      <button type="button" class="btn secondary" id="copy-message">Kopier meldingen</button>
-      <span id="copy-status" role="status" class="status"></span>
-    </div>`);
+function condition(r, top) {
+  const [first, ...rest] = top;
+  const flagged = r.history.checks.filter((c) => c.status === 'avvik' || c.status === 'advarsel').length + r.history.discrepancies.length;
+  return `
+    <div class="panel-narrow">
+      <h2>Hva bør du sjekke?</h2>
+      ${first ? `<div class="check-first"><h3>${esc(first.title)}</h3><p>${esc(first.text)}</p></div>` : '<p>Vi fant ingen spesielle forhold. Ta likevel en tilstandstest før du kjøper.</p>'}
+      ${rest.length ? acc('Flere ting å sjekke', findingList(rest), { count: `${rest.length}` }) : ''}
+      ${acc('Kjente feil og styrker', faults(r.reliability), { count: r.reliability.hasModelData ? `${r.reliability.faults.length}` : '' })}
+      ${acc('Planlagt vedlikehold', maintenance(r.maintenance))}
+      ${acc('EU-kontroll og heftelser', registry(r.history), { count: flagged ? `${flagged} avvik` : '' })}
+      ${acc('Annonsetekst', adText(r.adText), { count: r.adText.analyzed ? `${r.adText.findings.length}` : '' })}
+    </div>`;
 }
 
-/** Tegner rapporten i <paramref name="root"/>. Returnerer ingenting; knapper kobles til her. */
-export function renderReport(root, r) {
-  root.innerHTML = `
-    <article class="report" data-version="${esc(r.version)}">
-      ${summary(r)}
-      <nav class="report-toc" aria-label="Innhold i rapporten">
-        <a href="#r-poeng">Poengsum</a> <a href="#r-pris">Pris</a> <a href="#r-verditap">Verditap</a>
-        <a href="#r-feil">Kjente feil</a> <a href="#r-vedlikehold">Vedlikehold</a> <a href="#r-historikk">Historikk</a>
-        <a href="#r-annonse">Annonsetekst</a> <a href="#r-forhandling">Forhandling</a> <a href="#r-data">Datagrunnlag</a>
-      </nav>
-      ${scoreBreakdown(r.score)}
-      ${price(r.price)}
-      ${depreciation(r.depreciation)}
-      ${faults(r.reliability)}
-      ${maintenance(r.maintenance)}
-      ${history(r.history)}
-      ${adText(r.adText)}
-      ${negotiation(r.negotiation, r.price)}
-      ${quality(r.quality)}
-      <p class="report-footnote muted">Rapporten er laget ${new Date(r.createdAt).toLocaleString('nb-NO')} med modellversjon ${esc(r.version)}.
-        Tall og anslag er beregnet av BilApp og er ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
-    </article>`;
+function bid(r) {
+  const n = r.negotiation;
+  return `
+    <div class="panel-narrow">
+      <div class="bid-step" id="bid-step">
+        <h2>Hva vil du by?</h2>
+        <label class="sr-only" for="bid-range">Ditt bud</label>
+        <output class="bid-amount" id="bid-out" for="bid-range"></output>
+        <input type="range" class="bid-slider" id="bid-range">
+        <p class="bid-diff" id="bid-diff" aria-live="polite"></p>
+        ${rows([
+          ['Anslått verdi', kr(r.price.marketValue)],
+          ['Vårt forslag til startbud', `<button type="button" class="link" id="bid-reset">${kr(n.startBid)}</button>`],
+          ['Høyeste pris vi anbefaler', kr(n.maxPrice)],
+        ])}
+        <button type="button" class="link accent-link" id="to-message">Lag forslag til melding <span aria-hidden="true">→</span></button>
+        <div class="overview-more">
+          ${acc('Argumenter du kan bruke', list(n.arguments))}
+        </div>
+      </div>
+      <div class="message-step" id="message-step" hidden>
+        <h2 tabindex="-1">Melding til selger</h2>
+        <label class="sr-only" for="seller-message">Melding til selger</label>
+        <textarea id="seller-message" rows="12"></textarea>
+        <div class="copy-row">
+          <button type="button" class="btn primary" id="copy-message">Kopier melding</button>
+          <button type="button" class="btn secondary" id="ai-message" data-ai hidden>Gjør meldingen mer naturlig (AI)</button>
+          <span id="copy-status" role="status" class="status"></span>
+        </div>
+        <p class="hint">Du sender meldingen selv. Ingenting sendes fra BilApp.</p>
+        <p><button type="button" class="link" id="back-to-bid">← Tilbake til budet</button></p>
+      </div>
+    </div>`;
+}
 
-  mountDepreciation(root, r.depreciation);
-  mountBid(root.querySelector('#report-bid'), r.price.askingPrice, [r.price.low, r.price.high]);
-  const copy = root.querySelector('#copy-message');
-  copy.addEventListener('click', async () => {
-    const text = root.querySelector('#seller-message').value;
+// --- Oppkobling -------------------------------------------------------------------------------
+
+/** Bytter beløpet i meldingen fra serveren (laget med startbudet) med budet brukeren har valgt. */
+export function messageFor(n, value) {
+  const digits = String(n.startBid).replace(/\B(?=(\d{3})+(?!\d))/g, '[\\s\\u00a0\\u202f.]?');
+  return n.sellerMessage.replace(new RegExp(`${digits} kr`), kr(value));
+}
+
+function mountBid(root, r) {
+  const n = r.negotiation;
+  const asking = r.price.askingPrice;
+  const step = asking >= 50000 ? 1000 : 100;
+  const min = Math.floor((Math.min(n.startBid, r.price.low) * 0.85) / step) * step;
+  const slider = root.querySelector('#bid-range');
+  Object.assign(slider, { min, max: asking, step });
+  const update = (v) => {
+    slider.value = v;
+    const value = slider.valueAsNumber;
+    const diff = asking - value;
+    root.querySelector('#bid-out').textContent = kr(value);
+    const text = diff > 0 ? `${kr(diff)} under annonseprisen.` : 'Samme som annonseprisen.';
+    root.querySelector('#bid-diff').textContent = text;
+    slider.setAttribute('aria-valuetext', `${kr(value)}, ${text}`);
+    slider.style.setProperty('--fill', `${((value - min) / (asking - min)) * 100}%`);
+  };
+  update(n.startBid);
+  slider.addEventListener('input', () => update(slider.valueAsNumber));
+  root.querySelector('#bid-reset').addEventListener('click', () => update(n.startBid));
+
+  const field = root.querySelector('#seller-message');
+  const bidStep = root.querySelector('#bid-step');
+  const msgStep = root.querySelector('#message-step');
+  root.querySelector('#to-message').addEventListener('click', () => {
+    field.value = messageFor(n, slider.valueAsNumber);
+    bidStep.hidden = true;
+    msgStep.hidden = false;
+    msgStep.querySelector('h2').focus();
+  });
+  root.querySelector('#back-to-bid').addEventListener('click', () => {
+    msgStep.hidden = true;
+    bidStep.hidden = false;
+  });
+  root.querySelector('#copy-message').addEventListener('click', async () => {
     const status = root.querySelector('#copy-status');
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(field.value);
       status.textContent = 'Kopiert.';
     } catch {
-      root.querySelector('#seller-message').select();
+      field.select();
       status.textContent = 'Merk teksten og kopier den selv.';
     }
   });
-  // Fyll måleren etter at den er tegnet, så animasjonen synes.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const bar = root.querySelector('.gauge .bar');
-    if (bar) bar.style.strokeDashoffset = bar.dataset.offset;
+}
+
+function mountTabs(root) {
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const select = (id, focus = false) => {
+    for (const t of tabs) {
+      const on = t.dataset.tab === id;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      root.querySelector(`#panel-${t.dataset.tab}`).hidden = !on;
+      if (on && focus) t.focus();
+    }
+    window.history.replaceState(window.history.state, '', `${location.pathname}${location.search}#${id}`);
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t.dataset.tab));
+    t.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (d) select(tabs[(i + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  root.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => {
+    select(b.dataset.goto);
+    root.querySelector('.tablist').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
+  const start = location.hash.slice(1);
+  if (TABS.some(([id]) => id === start)) select(start);
+}
+
+// Ved utskrift (PDF) vises alle faner, og alle trekkspill åpnes.
+let printHooked = false;
+function hookPrint() {
+  if (printHooked) return;
+  printHooked = true;
+  let closed = [];
+  window.addEventListener('beforeprint', () => {
+    closed = [...document.querySelectorAll('.report details:not([open])')];
+    closed.forEach((d) => { d.open = true; });
+  });
+  window.addEventListener('afterprint', () => closed.forEach((d) => { d.open = false; }));
+}
+
+let mePromise;
+const me = () => (mePromise ??= fetch('/api/me', { credentials: 'same-origin' }).then((x) => x.json()).catch(() => ({})));
+
+async function postAi(path, body) {
+  const res = await fetch(path, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Feil (${res.status})`);
+  return data.text;
+}
+
+// AI-knappene vises bare når AI er slått på og rapporten er lagret (AI leser rapporten fra serveren).
+async function mountAi(root, r) {
+  if (!r.id || !(await me()).aiEnabled) return;
+  root.querySelectorAll('[data-ai]').forEach((el) => { el.hidden = false; });
+  const run = async (btn, status, work) => {
+    btn.disabled = true;
+    try { await work(); } catch (e) { status.textContent = e.message; } finally { btn.disabled = false; }
+  };
+  const explainBtn = root.querySelector('#ai-explain');
+  const out = root.querySelector('#ai-explain-text');
+  explainBtn.addEventListener('click', () => run(explainBtn, out, async () => {
+    out.textContent = 'Skriver forklaring …';
+    out.textContent = await postAi('/api/ai/explain', { reportId: r.id });
+  }));
+  const msgBtn = root.querySelector('#ai-message');
+  const field = root.querySelector('#seller-message');
+  const status = root.querySelector('#copy-status');
+  msgBtn.addEventListener('click', () => run(msgBtn, status, async () => {
+    status.textContent = 'Skriver om meldingen …';
+    field.value = await postAi('/api/ai/seller-message', { reportId: r.id, draft: field.value });
+    status.textContent = 'Meldingen er skrevet om. Les gjennom før du sender.';
+  }));
+}
+
+/**
+ * Tegner rapporten i root.
+ * options.back: { href, label } gir en tilbakelenke øverst.
+ * options.actions: ekstra HTML under rapporten (f.eks. slett-knapp).
+ */
+export function renderReport(root, r, options = {}) {
+  const c = r.car;
+  const top = findings(r);
+  const gear = c.gearbox ? cap(c.gearbox) : '';
+  root.innerHTML = `
+    <article class="report" data-version="${esc(r.version)}">
+      ${options.back ? `<a class="back" href="${esc(options.back.href)}"><span aria-hidden="true">←</span> ${esc(options.back.label)}</a>` : ''}
+      <header class="report-head">
+        <div class="thumb">${CAR_ICON}</div>
+        <div>
+          <h1>${esc(c.make)} ${esc(c.model)}</h1>
+          <p class="meta"><span>${c.year}</span>${c.km != null ? `<span>${km(c.km)}</span>` : ''}${gear ? `<span>${esc(gear)}</span>` : ''}</p>
+        </div>
+        <button type="button" class="pdf" data-print>Last ned PDF <span aria-hidden="true">↓</span></button>
+      </header>
+      <div class="tablist" role="tablist" aria-label="Deler av rapporten">
+        ${TABS.map(([id, label], i) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${label}</button>`).join('')}
+      </div>
+      <section class="tabpanel" role="tabpanel" id="panel-oversikt" aria-labelledby="tab-oversikt" tabindex="0">${overview(r, top)}</section>
+      <section class="tabpanel" role="tabpanel" id="panel-verditap" aria-labelledby="tab-verditap" tabindex="0" hidden>${depreciation(r.depreciation)}</section>
+      <section class="tabpanel" role="tabpanel" id="panel-tilstand" aria-labelledby="tab-tilstand" tabindex="0" hidden>${condition(r, top)}</section>
+      <section class="tabpanel" role="tabpanel" id="panel-bud" aria-labelledby="tab-bud" tabindex="0" hidden>${bid(r)}</section>
+      <footer class="report-footnote">
+        <p>Laget ${new Date(r.createdAt).toLocaleString('nb-NO')}, modellversjon ${esc(r.version)}.
+          Tallene er anslag beregnet av BilApp, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+        ${options.actions ?? ''}
+      </footer>
+    </article>`;
+
+  mountTabs(root);
+  mountBid(root, r);
+  const methodBtn = root.querySelector('.method-link');
+  methodBtn.addEventListener('click', () => {
+    const m = root.querySelector('#r-method');
+    m.hidden = !m.hidden;
+    methodBtn.setAttribute('aria-expanded', String(!m.hidden));
+  });
+  root.querySelector('[data-print]').addEventListener('click', () => window.print());
+  hookPrint();
+  mountAi(root, r);
 }

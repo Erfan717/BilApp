@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vurder en bil – BilApp</title>
-  <meta name="description" content="Lim inn en FINN-annonse og få en vurdering av bruktbilen: prisanslag, kjente svakheter, røde flagg og tips til forhandlingen.">
-  <meta name="theme-color" content="#06090e">
+  <meta name="description" content="Sjekk opplysningene om bruktbilen og få et prisanslag, ting du bør sjekke og et forslag til bud.">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,169 +16,180 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="/vurder" aria-current="page">Vurder bil</a>
-        <a href="/mine-rapporter">Mine rapporter</a>
-        <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
+        <a href="/logg-inn" data-auth="out">Logg inn</a>
+        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero compact">
-      <div class="wrap">
-        <h1>Vurder en bruktbil</h1>
-        <p class="lead" data-manual>Fyll inn opplysningene selv eller prøv en fiktiv annonse. Automatisk FINN-import er ikke aktivert.</p>
-        <p class="lead" data-finn hidden>Lim inn lenken til FINN-annonsen, eller fyll inn bilen selv.</p>
+    <div class="wrap" id="form-view">
+      <a class="back" href="/"><span aria-hidden="true">←</span> Tilbake</a>
+      <div class="form-layout">
+        <form id="carForm" autocomplete="off" novalidate>
+          <h1 id="bilen" tabindex="-1">Sjekk opplysningene</h1>
+          <p class="lead" id="missing" role="status" aria-live="polite">Fyll inn bilen. Du kan endre alle feltene.</p>
 
-        <form id="finnForm" data-finn hidden class="finn-box" novalidate>
-          <label for="finnUrl" class="sr-only">Lenke til FINN-annonse</label>
-          <svg class="finn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="finnUrl" type="url" inputmode="url" placeholder="https://www.finn.no/mobility/item/…" autocomplete="off">
-          <button id="finnBtn" type="submit" class="btn primary">Hent annonse</button>
-        </form>
-        <p id="finnStatus" class="status" role="status" aria-live="polite"></p>
-        <p class="hero-alt"> <a href="#bilen">Fyll inn selv</a> eller <button type="button" id="exampleBtn" class="link">prøv en eksempelannonse</button>.</p>
-      </div>
-    </section>
+          <div data-finn hidden class="found-car">
+            <label for="finnUrl">Lenke til FINN-annonsen</label>
+            <div class="row">
+              <input id="finnUrl" type="url" inputmode="url" placeholder="https://www.finn.no/mobility/item/…" style="flex:1;min-width:0">
+              <button id="finnBtn" type="button" class="btn secondary">Hent annonsen</button>
+            </div>
+          </div>
+          <p id="finnStatus" class="status" role="status" aria-live="polite"></p>
 
-    <div class="wrap">
-      <form id="carForm" class="card" autocomplete="off">
-        <div class="card-head" id="bilen">
-          <h2><span class="step">1</span>Bilen</h2>
-          <p id="missing" role="status" aria-live="polite"></p>
-          <p class="hint">Kontroller opplysningene. Du kan endre alle feltene.</p>
-        </div>
-
-        <div class="grid">
-          <label>Merke<input name="make" required placeholder="Volkswagen" autocapitalize="words"></label>
-          <label>Modell<input name="model" required placeholder="Golf 1.4 TSI"></label>
-          <label>Årsmodell<input name="year" type="number" inputmode="numeric" min="1950" max="2100" required placeholder="2017"></label>
-          <label>Kilometerstand<span class="suffix-wrap"><input name="km" inputmode="numeric" required placeholder="120 000"><span class="suffix">km</span></span></label>
-          <label>Pris<span class="suffix-wrap"><input name="price" inputmode="numeric" required placeholder="189 000"><span class="suffix">kr</span></span></label>
-          <label>Drivstoff
-            <select name="fuel" required>
-              <option value="">Velg</option>
-              <option value="bensin">Bensin</option>
-              <option value="diesel">Diesel</option>
-              <option value="elektrisk">Elektrisk</option>
-              <option value="hybrid">Hybrid / ladbar hybrid</option>
-            </select>
-          </label>
-          <label>Girkasse
-            <select name="gearbox" required>
-              <option value="">Velg</option>
-              <option value="automat">Automat</option>
-              <option value="manuell">Manuell</option>
-            </select>
-          </label>
-          <label class="regnr-field">Registreringsnummer
-            <span class="row">
-              <input name="regnr" placeholder="AB 12345" autocapitalize="characters" class="plate">
-              <button id="svvBtn" type="button" class="btn secondary">Slå opp</button>
-            </span>
-          </label>
-        </div>
-        <p id="svvStatus" class="status" role="status" aria-live="polite"></p>
-
-        <details class="more-fields" id="flere">
-          <summary>Flere opplysninger <span class="muted">(anbefalt, gjør vurderingen sikrere)</span></summary>
           <div class="grid">
-            <label>Motorvariant<input name="engineVariant" placeholder="1.4 TSI"></label>
-            <label>Hestekrefter<input name="horsepower" inputmode="numeric" placeholder="125"></label>
-            <label>Drivhjul
-              <select name="drive">
-                <option value="">Ukjent</option>
-                <option value="forhjul">Forhjulsdrift</option>
-                <option value="bakhjul">Bakhjulsdrift</option>
-                <option value="firehjul">Firehjulsdrift</option>
-              </select>
+            <label>Merke<input name="make" required placeholder="Volvo" autocapitalize="words"><span class="field-error" hidden></span></label>
+            <label>Modell<input name="model" required placeholder="V60 D4"><span class="field-error" hidden></span></label>
+            <label>Årsmodell<input name="year" type="number" inputmode="numeric" min="1950" max="2100" required placeholder="2019"><span class="field-error" hidden></span></label>
+            <label>Drivstoff
+              <select name="fuel" required>
+                <option value="">Velg</option>
+                <option value="bensin">Bensin</option>
+                <option value="diesel">Diesel</option>
+                <option value="elektrisk">Elektrisk</option>
+                <option value="hybrid">Hybrid / ladbar hybrid</option>
+              </select><span class="field-error" hidden></span>
             </label>
-            <label>Utstyrsnivå<input name="trim" placeholder="Highline"></label>
-            <label>Servicehistorikk
-              <select name="serviceHistory">
-                <option value="">Ukjent</option>
-                <option value="full">Full, dokumentert</option>
-                <option value="delvis">Delvis</option>
-                <option value="ingen">Ingen</option>
-              </select>
+            <label>Girkasse
+              <select name="gearbox" required>
+                <option value="">Velg</option>
+                <option value="automat">Automat</option>
+                <option value="manuell">Manuell</option>
+              </select><span class="field-error" hidden></span>
             </label>
-            <label>Km ved siste service<span class="suffix-wrap"><input name="lastServiceKm" inputmode="numeric" placeholder="110 000"><span class="suffix">km</span></span></label>
-            <label>Km da registerreim ble byttet<span class="suffix-wrap"><input name="timingBeltKm" inputmode="numeric" placeholder="Hvis motoren har reim"><span class="suffix">km</span></span></label>
-            <label>Tidligere skader
-              <select name="previousDamage">
-                <option value="">Ukjent</option>
-                <option value="nei">Nei</option>
-                <option value="ja">Ja</option>
-              </select>
-            </label>
-            <label>Garanti
-              <select name="warranty">
-                <option value="">Ukjent</option>
-                <option value="ja">Ja</option>
-                <option value="nei">Nei</option>
-              </select>
-            </label>
-            <label>Importstatus
-              <select name="importStatus">
-                <option value="">Ukjent</option>
-                <option value="norsk">Norskregistrert fra ny</option>
-                <option value="importert">Bruktimportert</option>
-              </select>
-            </label>
-            <label>Selger
-              <select name="sellerType">
-                <option value="">Ukjent</option>
-                <option value="privat">Privatperson</option>
-                <option value="forhandler">Forhandler</option>
-              </select>
-            </label>
-            <label>Batterihelse (SOH) <span class="muted">elbil/ladbar hybrid</span><span class="suffix-wrap"><input name="batteryHealth" inputmode="numeric" placeholder="92"><span class="suffix">%</span></span></label>
+            <label>Kilometerstand<span class="suffix-wrap"><input name="km" inputmode="numeric" required placeholder="Skriv inn km"><span class="suffix">km</span></span><span class="field-error" hidden></span></label>
+            <label>Annonsepris<span class="suffix-wrap"><input name="price" inputmode="numeric" required placeholder="279 000"><span class="suffix">kr</span></span><span class="field-error" hidden></span></label>
+            <label>Registreringsnummer <span class="row"><input name="regnr" placeholder="AB 12345" autocapitalize="characters" class="plate" style="flex:1;min-width:0"><button id="svvBtn" type="button" class="btn secondary small">Slå opp</button></span></label>
           </div>
-        </details>
+          <p id="svvStatus" class="status" role="status" aria-live="polite"></p>
 
-        <div class="card-head">
-          <h2><span class="step">2</span>Annonsen</h2>
-          <p class="hint">Vi ser etter røde flagg som «selges som den står» eller manglende servicehistorikk.</p>
-        </div>
-        <label>Annonsetekst<textarea name="description" rows="5" placeholder="Lim inn beskrivelsen fra annonsen …"></textarea></label>
-        <section id="ad-review" aria-label="Gjennomgang av annonseteksten">
-          <button type="button" class="btn secondary" id="check-text">Sjekk teksten lokalt</button>
-          <div data-ai hidden>
-            <p class="hint">AI-sjekken sender annonseteksten til OpenAI. Fjern navn, kontaktopplysninger og registreringsnummer først.</p>
-            <button type="button" class="btn secondary" id="check-ai">Send tekst til AI-sjekk</button>
+          <details class="acc first" id="annonse">
+            <summary>Legg til annonsetekst (valgfritt)</summary>
+            <div class="acc-body">
+              <label>Annonsetekst<textarea name="description" rows="6" placeholder="Lim inn beskrivelsen fra annonsen …"></textarea>
+                <span class="field-hint">Vi ser etter ting som «selges som den står» og manglende servicehistorikk.</span></label>
+              <section id="ad-review" aria-label="Gjennomgang av annonseteksten">
+                <button type="button" class="btn secondary small" id="check-text">Sjekk teksten nå</button>
+                <div data-ai hidden>
+                  <p class="hint">AI-sjekken sender annonseteksten til OpenAI. Fjern navn, kontaktopplysninger og registreringsnummer først.</p>
+                  <button type="button" class="btn secondary small" id="check-ai">Send tekst til AI-sjekk</button>
+                </div>
+                <p role="status" id="ad-message"></p>
+                <div id="ad-findings"></div>
+              </section>
+              <label>Utstyr <textarea name="equipment" rows="2" placeholder="Hengerfeste, skinn, ryggekamera …"></textarea></label>
+            </div>
+          </details>
+
+          <details class="acc" id="flere">
+            <summary>Flere opplysninger (valgfritt)</summary>
+            <div class="acc-body">
+              <p class="hint">Gjør vurderingen sikrere. Hopp over det du ikke vet.</p>
+              <div class="grid">
+                <label>Servicehistorikk
+                  <select name="serviceHistory">
+                    <option value="">Ukjent</option>
+                    <option value="full">Full, dokumentert</option>
+                    <option value="delvis">Delvis</option>
+                    <option value="ingen">Ingen</option>
+                  </select>
+                </label>
+                <label>Km ved siste service<span class="suffix-wrap"><input name="lastServiceKm" inputmode="numeric" placeholder="110 000"><span class="suffix">km</span></span></label>
+                <label>Tidligere skader
+                  <select name="previousDamage">
+                    <option value="">Ukjent</option>
+                    <option value="nei">Nei</option>
+                    <option value="ja">Ja</option>
+                  </select>
+                </label>
+                <label>Selger
+                  <select name="sellerType">
+                    <option value="">Ukjent</option>
+                    <option value="privat">Privatperson</option>
+                    <option value="forhandler">Forhandler</option>
+                  </select>
+                </label>
+                <label>Motorvariant<input name="engineVariant" placeholder="2.0 D4"></label>
+                <label>Hestekrefter<input name="horsepower" inputmode="numeric" placeholder="190"></label>
+                <label>Drivhjul
+                  <select name="drive">
+                    <option value="">Ukjent</option>
+                    <option value="forhjul">Forhjulsdrift</option>
+                    <option value="bakhjul">Bakhjulsdrift</option>
+                    <option value="firehjul">Firehjulsdrift</option>
+                  </select>
+                </label>
+                <label>Utstyrsnivå<input name="trim" placeholder="Momentum"></label>
+                <label>Km da registerreim ble byttet<span class="suffix-wrap"><input name="timingBeltKm" inputmode="numeric" placeholder="Hvis motoren har reim"><span class="suffix">km</span></span></label>
+                <label>Garanti
+                  <select name="warranty">
+                    <option value="">Ukjent</option>
+                    <option value="ja">Ja</option>
+                    <option value="nei">Nei</option>
+                  </select>
+                </label>
+                <label>Importstatus
+                  <select name="importStatus">
+                    <option value="">Ukjent</option>
+                    <option value="norsk">Norskregistrert fra ny</option>
+                    <option value="importert">Bruktimportert</option>
+                  </select>
+                </label>
+                <label>Batterihelse (elbil og ladbar hybrid)<span class="suffix-wrap"><input name="batteryHealth" inputmode="numeric" placeholder="92"><span class="suffix">%</span></span></label>
+              </div>
+            </div>
+          </details>
+
+          <details class="acc" id="sammenlign">
+            <summary>Priser på lignende biler (valgfritt)</summary>
+            <div class="acc-body">
+              <label for="comparables">Lim inn 3–5 priser, én per linje
+                <textarea id="comparables" name="comparables" rows="4" placeholder="259 000&#10;275 000&#10;268 000"></textarea>
+                <span class="field-hint">Søk på FINN etter samme modell, år og kilometerstand. Det gjør prisanslaget mye sikrere.</span></label>
+            </div>
+          </details>
+          <p class="hint" style="margin-top:16px">Vil du se hvordan det virker? <button type="button" id="exampleBtn" class="link">Fyll inn en fiktiv bil</button>.</p>
+        </form>
+
+        <aside class="side-panel" aria-labelledby="panel-h">
+          <h2 id="panel-h">Din bilrapport</h2>
+          <div class="car-head">
+            <div class="thumb" id="panel-thumb"></div>
+            <h3 id="panel-car">Bilen din</h3>
           </div>
-          <p role="status" id="ad-message"></p>
-          <div id="ad-findings"></div>
-        </section>
-        <label><span>Utstyr <span class="muted">(valgfritt)</span></span><textarea name="equipment" rows="2" placeholder="Hengerfeste, skinn, ryggekamera …"></textarea></label>
-
-        <div class="card-head">
-          <h2><span class="step">3</span>Sammenlign <span class="muted">(valgfritt)</span></h2>
-          <p class="hint">Søk på FINN etter samme modell, år og km, og lim inn 3–5 priser, én per linje. Det gjør prisanslaget mye bedre.</p>
-        </div>
-        <label class="sr-only" for="comparables">Priser på lignende biler</label>
-        <textarea id="comparables" name="comparables" rows="3" placeholder="179 000&#10;195 000&#10;185 000"></textarea>
-
-        <div class="submit-row">
-          <button type="submit" id="submitBtn" class="btn primary big">Vurder bilen</button>
-          <button type="reset" class="btn ghost">Tøm skjema</button>
-        </div>
-      </form>
-
-      <section id="result" class="result" hidden aria-live="polite"></section>
+          <dl class="rows">
+            <div><dt>Én rapport</dt><dd>99 kr</dd></div>
+          </dl>
+          <button type="submit" form="carForm" id="submitBtn" class="btn primary big block">Lag rapporten <span aria-hidden="true">→</span></button>
+          <p class="hint">Betaling er ikke slått på ennå. Rapporten er gratis mens vi tester. Ingen bindingstid.</p>
+        </aside>
+      </div>
     </div>
+
+    <div class="wrap" id="result" hidden aria-live="polite"></div>
   </main>
 
   <footer class="footer">
     <div class="wrap">
-      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
-      <p class="muted">Kjøretøydata fra Statens vegvesen.</p>
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
+      </div>
     </div>
   </footer>
 

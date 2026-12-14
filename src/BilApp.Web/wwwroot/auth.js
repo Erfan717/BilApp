@@ -19,8 +19,8 @@ function returnTo() {
 }
 
 const TEXT = {
-  login: { title: 'Velkommen tilbake', lead: 'Logg inn for å vurdere biler.', button: 'Logg inn', switchText: 'Har du ikke konto?', switchLink: 'Opprett en gratis', other: 'register', autocomplete: 'current-password' },
-  register: { title: 'Opprett gratis konto', lead: 'Få 3 gratis vurderinger i måneden. Ingen kortinformasjon.', button: 'Opprett konto', switchText: 'Har du allerede konto?', switchLink: 'Logg inn', other: 'login', autocomplete: 'new-password' },
+  login: { title: 'Logg inn', lead: '', photo: '/img/inngang.jpg', button: 'Logg inn', switchText: 'Har du ikke konto?', switchLink: 'Opprett konto', other: 'register', autocomplete: 'current-password' },
+  register: { title: 'Opprett konto', lead: 'Rapportene dine lagres på kontoen, så du kan åpne dem igjen senere.', photo: '/img/speil.jpg', button: 'Opprett konto', switchText: 'Har du allerede konto?', switchLink: 'Logg inn', other: 'login', autocomplete: 'new-password' },
 };
 
 // Identity svarer med engelske feilkoder. Disse er de vanligste.
@@ -39,6 +39,9 @@ function setMode(next) {
   const t = TEXT[mode];
   document.getElementById('authTitle').textContent = t.title;
   document.getElementById('authLead').textContent = t.lead;
+  document.getElementById('authLead').hidden = !t.lead;
+  document.getElementById('authPhoto').src = t.photo;
+  document.getElementById('forgotLink').hidden = mode === 'register';
   button.textContent = t.button;
   form.elements.password.autocomplete = t.autocomplete;
   document.getElementById('pwHint').hidden = mode !== 'register';
@@ -120,3 +123,4 @@ fetch('/api/me').then((r) => r.json()).then((me) => {
   document.getElementById('googleBtn').href = `/api/auth/google?retur=${encodeURIComponent(returnTo())}`;
 }).catch(() => {});
 if (params.get('feil') === 'google') showError('Innlogging med Google mislyktes. Prøv igjen, eller bruk e-post og passord.');
+if (params.get('feil') === 'google-konto') showError('Det finnes allerede en konto med denne e-posten. Logg inn med e-post og passord.');
