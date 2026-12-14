@@ -205,6 +205,27 @@ public class ApiTests : IClassFixture<ApiTests.Factory>
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync("/api/ai/explain", new { reportId = eval.Id })).StatusCode);
     }
 
+    [Theory]
+    [InlineData("/eksempelrapport")]
+    [InlineData("/sporsmal")]
+    [InlineData("/kontakt")]
+    [InlineData("/personvern")]
+    [InlineData("/vilkar")]
+    public async Task OffentligeSiderVises(string path) =>
+        Assert.Equal(HttpStatusCode.OK, (await Client().GetAsync(path)).StatusCode);
+
+    [Fact]
+    public async Task BetalingssidenKreverInnlogging() =>
+        Assert.Equal(HttpStatusCode.Redirect, (await Client().GetAsync("/betaling")).StatusCode);
+
+    [Fact]
+    public async Task EksempelrapportenErGratisOgFullstendig()
+    {
+        var res = await Client().GetFromJsonAsync<Evaluation>("/api/example-report");
+        Assert.True(res!.Ok);
+        Assert.InRange(res.Score!.Total, 1, 10);
+    }
+
     private sealed record ListItem(Guid Id, string Title, double Score);
     private sealed record Saved(Guid Id, Evaluation Report);
     private sealed record Billing(int UsedThisMonth, bool PaymentAvailable);

@@ -343,7 +343,8 @@ output[for="bid"] { display: block; font-weight: 600; font-size: 1.22rem; color:
 
 /* ---------- Rapport ----------
    Enkel grunnstil. Designet legges på senere; bruk klassene og data-attributtene som kroker. */
-.report { display: grid; gap: 16px; }
+.report { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.report-section { min-width: 0; overflow-wrap: anywhere; }
 .report-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
 .report-section h3 { margin: 18px 0 8px; font-size: 1rem; }
 .report-section h4 { margin: 12px 0 4px; font-size: .9rem; color: var(--muted); }

@@ -56,6 +56,10 @@ API-nøkkelen til Vegvesenet settes som miljøvariabel `VEGVESEN_API_KEY`, eller
 | `/priser` | Prisside (mal, prisene er foreløpige) |
 | `/logg-inn` | Logg inn eller opprett konto |
 | `/vurder` | Selve vurderingen. Krever innlogging. |
+| `/eksempelrapport` | Gratis eksempelrapport for en fiktiv bil, regnet ut med den ekte modellen. |
+| `/betaling` | Betalingssteg (vises når gratisvurderingene er brukt opp og `Billing:Enforce=true`). |
+| `/sporsmal`, `/kontakt` | Spørsmål og svar, kontakt (kontaktadresse mangler). |
+| `/personvern`, `/vilkar` | Utkast til personvernerklæring og brukervilkår. Må kvalitetssikres juridisk. |
 
 Innlogging bruker ASP.NET Core Identity med informasjonskapsel (cookie). Brukerne lagres i SQLite,
 i `data/bilapp.db` (i Docker: volumet `bilapp-data`). Databasen opprettes automatisk ved oppstart.

@@ -244,4 +244,17 @@ public class EvaluatorTests
     [Fact]
     public void LeserLignendePriser() =>
         Assert.Equal([100000, 120000, 90000, 189000], Parsing.ParseComparables("100 000\n120.000; 90000 kr\n189 000,-"));
+
+    [Fact]
+    public void KontrollerteHeftelserFaarTidspunktOgForbehold()
+    {
+        var at = new DateTime(2026, 12, 13, 10, 0, 0);
+        var checks = new BilApp.Web.Sources.ExternalChecks(
+            new BilApp.Web.Sources.RegistryResult(true, "advarsel", "1 heftelse", "Løsøreregisteret", "Pant registrert.", at), null);
+        var r = Evaluator.Evaluate(Rav4 with { Regnr = "AB12345" }, Now, checks);
+        Assert.Equal(at, r.History!.Liens.CheckedAt);
+        Assert.Contains("ikke bekreftet gjenværende gjeld", r.History.Liens.Note);
+        var without = Evaluator.Evaluate(Rav4 with { Regnr = "AB12345" }, Now);
+        Assert.Equal(without.Score!.Total, r.Score!.Total);
+    }
 }
