@@ -37,6 +37,7 @@ if (AccountEndpoints.GoogleEnabled(builder.Configuration))
         o.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
         o.SignInScheme = IdentityConstants.ExternalScheme;
         o.CallbackPath = "/api/auth/google/callback";
+        o.AccessDeniedPath = "/logg-inn?feil=google";
     });
 }
 builder.Services.ConfigureApplicationCookie(o =>
@@ -79,6 +80,21 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // Ugyldig JSON o.l. er brukerens feil (400), ikke serverens (500).
     StatusCodeSelector = e => e is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
+});
+
+// Appen bruker bare informasjonskapsel. Bearer-tokens fra Identity-API-et sjekkes ikke mot sikkerhetsstempelet,
+// så de ville overlevd sletting av konto og bytte av passord. Derfor slår vi dem av.
+app.Use(async (ctx, next) =>
+{
+    var p = ctx.Request.Path.Value?.ToLowerInvariant();
+    if (p == "/api/auth/refresh" ||
+        (p == "/api/auth/login" && ctx.Request.Query["useCookies"] != "true" && ctx.Request.Query["useSessionCookies"] != "true"))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await ctx.Response.WriteAsJsonAsync(new { error = "Bruk innlogging med informasjonskapsel." });
+        return;
+    }
+    await next();
 });
 
 app.UseAuthentication();

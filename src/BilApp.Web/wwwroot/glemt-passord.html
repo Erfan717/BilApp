@@ -24,7 +24,7 @@
         <a href="/vurder">Vurder bil</a>
         <a href="/mine-rapporter">Mine rapporter</a>
         <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto">Konto</a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
       </nav>
     </div>
   </header>
@@ -34,7 +34,7 @@
       <h1>Glemt passord</h1>
       <p class="hint">Skriv inn e-posten din, så sender vi en lenke for å lage nytt passord.</p>
       <p class="notice" data-email-off hidden>E-postutsending er ikke satt opp ennå, så lenken kommer ikke frem. Kontakt oss hvis du trenger hjelp.</p>
-      <form id="forgot-form" novalidate>
+      <form id="forgot-form" method="post" action="/glemt-passord" novalidate>
         <label>E-post<input name="email" type="email" autocomplete="email" required></label>
         <button type="submit" class="btn primary big block">Send lenke</button>
       </form>

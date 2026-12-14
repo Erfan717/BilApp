@@ -71,6 +71,8 @@ API-ene for vurdering, FINN og Vegvesen krever innlogging.
 | `/glemt-passord`, `/nytt-passord` | Tilbakestilling av passord. |
 
 - **E-post** er ikke satt opp. Lenker for nytt passord skrives til loggen (`LoggingEmailSender`). Sett `Email:Enabled=true` når en ekte avsender er på plass.
+- Glemt passord krever bekreftet e-post (Identity-regel). Uten e-posttjeneste kan bare innloggede brukere bytte passord (`/konto`). I utvikling logges bekreftelses- og tilbakestillingslenker; i produksjon logges de aldri.
+- Bare innlogging med informasjonskapsel er tillatt. Bearer-tokens fra Identity er slått av fordi de ikke kan trekkes tilbake.
 - **Google-innlogging** slås på når `Authentication:Google:ClientId` og `ClientSecret` er satt. Uten dem vises ikke knappen.
 - **Betaling** ligger bak `IPaymentProvider`. Standard er `NotConfiguredPaymentProvider`, som aldri tar betalt.
   Bruken telles (`Billing:FreeReportsPerMonth`, standard 3), men stoppes bare når `Billing:Enforce=true`.

@@ -24,7 +24,7 @@
         <a href="/vurder">Vurder bil</a>
         <a href="/mine-rapporter">Mine rapporter</a>
         <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto">Konto</a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
       </nav>
     </div>
   </header>
@@ -45,13 +45,24 @@
 
       <section class="card account-section" aria-labelledby="pw-h">
         <h2 id="pw-h">Passord</h2>
-        <p><a href="/glemt-passord">Bytt eller tilbakestill passordet</a></p>
+        <form id="password-form" method="post" action="/konto" novalidate>
+          <label>Nåværende passord <span class="muted">(tomt hvis du bare bruker Google)</span>
+            <input name="current" type="password" autocomplete="current-password">
+          </label>
+          <label>Nytt passord
+            <input name="next" type="password" autocomplete="new-password" required minlength="8">
+            <span class="field-hint">Minst 8 tegn, med minst én liten bokstav og ett tall.</span>
+          </label>
+          <p id="password-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="btn secondary">Bytt passord</button>
+        </form>
+        <p><a href="/glemt-passord">Glemt passordet?</a></p>
       </section>
 
       <section class="card account-section" aria-labelledby="del-h">
         <h2 id="del-h">Slett konto</h2>
         <p>Kontoen og alle lagrede rapporter slettes for godt. Det kan ikke angres.</p>
-        <form id="delete-form" novalidate>
+        <form id="delete-form" method="post" action="/konto" novalidate>
           <label>Passord <span class="muted">(ikke nødvendig hvis du bare bruker Google)</span>
             <input name="password" type="password" autocomplete="current-password">
           </label>

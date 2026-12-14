@@ -183,7 +183,7 @@ textarea { resize: vertical; }
 [hidden] { display: none !important; }
 @media (max-width: 600px) {
   .nav a:not(.btn) { display: none; }
-  .nav a[href="/logg-inn"], .nav a[href="/priser"] { display: inline; }
+  .nav a[href="/logg-inn"], .nav a[href="/priser"], .nav a[href="/mine-rapporter"], .nav a[href="/konto"] { display: inline; }
   .nav-user [data-email] { display: none; }
 }
 
