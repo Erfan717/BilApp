@@ -120,3 +120,4 @@ fetch('/api/me').then((r) => r.json()).then((me) => {
   document.getElementById('googleBtn').href = `/api/auth/google?retur=${encodeURIComponent(returnTo())}`;
 }).catch(() => {});
 if (params.get('feil') === 'google') showError('Innlogging med Google mislyktes. Prøv igjen, eller bruk e-post og passord.');
+if (params.get('feil') === 'google-konto') showError('Det finnes allerede en konto med denne e-posten. Logg inn med e-post og passord.');

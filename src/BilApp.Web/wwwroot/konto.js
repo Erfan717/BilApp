@@ -22,3 +22,18 @@ form.addEventListener('submit', async (ev) => {
     error.hidden = false;
   }
 });
+
+const pwForm = document.getElementById('password-form');
+pwForm.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const status = document.getElementById('password-status');
+  try {
+    await call('POST', '/api/account/password', {
+      currentPassword: pwForm.elements.current.value, newPassword: pwForm.elements.next.value,
+    });
+    pwForm.reset();
+    status.textContent = 'Passordet er byttet.';
+  } catch (e) {
+    status.textContent = e.message;
+  }
+});

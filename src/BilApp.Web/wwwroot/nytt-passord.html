@@ -24,7 +24,7 @@
         <a href="/vurder">Vurder bil</a>
         <a href="/mine-rapporter">Mine rapporter</a>
         <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto">Konto</a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
       </nav>
     </div>
   </header>
@@ -32,7 +32,7 @@
   <main id="main" class="auth-main">
     <div class="card auth-card">
       <h1>Lag nytt passord</h1>
-      <form id="reset-form" novalidate>
+      <form id="reset-form" method="post" action="/nytt-passord" novalidate>
         <label>E-post<input name="email" type="email" autocomplete="email" required></label>
         <label>Nytt passord
           <input name="password" type="password" autocomplete="new-password" required minlength="8">
