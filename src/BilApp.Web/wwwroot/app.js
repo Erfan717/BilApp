@@ -11,6 +11,10 @@ async function api(path, body) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+  if (res.status === 402) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'Du har brukt opp gratisvurderingene.');
+  }
   if (res.status === 401) {
     window.location.href = '/logg-inn?retur=/vurder';
     throw new Error('Du må logge inn på nytt.');
@@ -208,9 +212,12 @@ function render(r) {
   const actions = document.createElement('div');
   actions.className = 'result-actions';
   actions.innerHTML = `
+    ${r.id ? `<p class="saved-note">Lagret i <a href="/rapport?id=${esc(r.id)}">Mine rapporter</a>.</p>` : ''}
+    <button type="button" class="btn secondary" id="printBtn">Last ned som PDF</button>
     <button type="button" class="btn secondary" id="editBtn">Endre opplysninger</button>
     <button type="button" class="btn ghost" id="newBtn">Vurder en annen bil</button>`;
   result.append(actions);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
   document.getElementById('editBtn').addEventListener('click', () => document.getElementById('bilen').scrollIntoView({ behavior: 'smooth' }));
   document.getElementById('newBtn').addEventListener('click', () => {
     form.reset();

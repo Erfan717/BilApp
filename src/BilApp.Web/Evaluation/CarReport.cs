@@ -10,6 +10,8 @@ public sealed record CarReport
     public const string ModelVersion = "2026.12-1";
 
     public bool Ok { get; init; }
+    /// <summary>Id-en til den lagrede rapporten, når den er lagret på brukerens konto.</summary>
+    public Guid? Id { get; init; }
     public string? Message { get; init; }
     public List<string> Missing { get; init; } = [];
     public string Version { get; init; } = ModelVersion;

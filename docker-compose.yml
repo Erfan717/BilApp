@@ -7,6 +7,9 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       # Gratis nøkkel fra Statens vegvesen. Legg den i en .env-fil ved siden av denne filen.
       - VEGVESEN_API_KEY=${VEGVESEN_API_KEY:-}
+      - Authentication__Google__ClientId=${Authentication__Google__ClientId:-}
+      - Authentication__Google__ClientSecret=${Authentication__Google__ClientSecret:-}
+      - App__BaseUrl=${App__BaseUrl:-http://localhost:8080}
     volumes:
       # Brukerkontoer lagres her, så de overlever at containeren bygges på nytt.
       - bilapp-data:/app/data

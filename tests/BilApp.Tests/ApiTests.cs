@@ -110,7 +110,94 @@ public class ApiTests : IClassFixture<ApiTests.Factory>
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
     }
 
+    private async Task<HttpClient> LoggedIn(string password = "hemmelig123")
+    {
+        var client = Client();
+        var email = $"test-{Guid.NewGuid():N}@eksempel.no";
+        await client.PostAsJsonAsync("/api/auth/register", new { email, password });
+        var login = await client.PostAsJsonAsync("/api/auth/login?useCookies=true", new { email, password });
+        var cookie = login.Headers.GetValues("Set-Cookie").First(c => c.StartsWith("bilapp.auth="));
+        client.DefaultRequestHeaders.Add("Cookie", cookie.Split(';')[0]);
+        return client;
+    }
+
+    private static readonly object Car = new { make = "Toyota", model = "RAV4", year = "2019", km = "90 000", price = "200 000", fuel = "hybrid", gearbox = "automat" };
+
+    [Fact]
+    public async Task VurderingLagresOgKanHentesListesOgSlettes()
+    {
+        var client = await LoggedIn();
+        var eval = await (await client.PostAsJsonAsync("/api/evaluate", Car)).Content.ReadFromJsonAsync<Evaluation>();
+        Assert.NotNull(eval!.Id);
+
+        var list = await client.GetFromJsonAsync<List<ListItem>>("/api/reports");
+        var item = Assert.Single(list!);
+        Assert.Equal("Toyota RAV4 (2019)", item.Title);
+
+        var saved = await client.GetFromJsonAsync<Saved>($"/api/reports/{eval.Id}");
+        Assert.Equal(eval.Score!.Total, saved!.Report.Score!.Total);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/reports/{eval.Id}")).StatusCode);
+        Assert.Empty((await client.GetFromJsonAsync<List<ListItem>>("/api/reports"))!);
+    }
+
+    [Fact]
+    public async Task AndreBrukereSerIkkeRapporten()
+    {
+        var owner = await LoggedIn();
+        var eval = await (await owner.PostAsJsonAsync("/api/evaluate", Car)).Content.ReadFromJsonAsync<Evaluation>();
+        var other = await LoggedIn();
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/reports/{eval!.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/reports/{eval.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SlettKontoKreverPassordOgFjernerRapporter()
+    {
+        var client = await LoggedIn();
+        await client.PostAsJsonAsync("/api/evaluate", Car);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/account/delete", new { password = "feil" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/account/delete", new { password = "hemmelig123" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/reports")).StatusCode);
+    }
+
+    [Fact]
+    public async Task BrukTellesMenBetalingErIkkeSattOpp()
+    {
+        var client = await LoggedIn();
+        await client.PostAsJsonAsync("/api/evaluate", Car);
+        var billing = await client.GetFromJsonAsync<Billing>("/api/billing");
+        Assert.Equal(1, billing!.UsedThisMonth);
+        Assert.False(billing.PaymentAvailable);
+        var checkout = await client.PostAsJsonAsync("/api/billing/checkout", new { plan = "enkel" });
+        Assert.Equal(HttpStatusCode.NotImplemented, checkout.StatusCode);
+    }
+
+    [Fact]
+    public async Task GoogleUtenOppsettSenderTilbakeTilInnlogging()
+    {
+        var res = await Client().GetAsync("/api/auth/google");
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.Equal("/logg-inn?feil=google", res.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task InnloggingBeholderAdressenMedId()
+    {
+        var res = await Client().GetAsync("/rapport?id=abc");
+        Assert.Equal("/logg-inn?retur=%2Frapport%3Fid%3Dabc", res.Headers.Location?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("/glemt-passord")]
+    [InlineData("/nytt-passord")]
+    public async Task PassordsiderErAapne(string path) =>
+        Assert.Equal(HttpStatusCode.OK, (await Client().GetAsync(path)).StatusCode);
+
+    private sealed record ListItem(Guid Id, string Title, double Score);
+    private sealed record Saved(Guid Id, Evaluation Report);
+    private sealed record Billing(int UsedThisMonth, bool PaymentAvailable);
     private sealed record Me(bool LoggedIn, string? Email);
-    private sealed record Evaluation(bool Ok, ScoreDto? Score);
+    private sealed record Evaluation(bool Ok, Guid? Id, ScoreDto? Score);
     private sealed record ScoreDto(double Total);
 }

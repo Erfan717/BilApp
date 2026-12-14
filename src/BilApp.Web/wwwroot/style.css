@@ -377,3 +377,25 @@ output[for="bid"] { display: block; font-weight: 600; font-size: 1.22rem; color:
 .more-fields { margin: 12px 0; }
 .more-fields summary { cursor: pointer; font-weight: 600; }
 .tone-neutral { color: var(--muted); }
+
+/* ---------- Mine rapporter, konto ---------- */
+.report-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.report-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.report-row .report-link { flex: 1 1 100%; }
+.account-section { margin: 0 0 16px; }
+.btn.danger { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); }
+.checkbox { display: flex; gap: 8px; align-items: center; }
+.checkbox input { width: auto; }
+.divider { text-align: center; color: var(--muted); }
+
+/* ---------- Utskrift / PDF ----------
+   «Last ned som PDF» bruker nettleserens utskrift. Skjul navigasjon og knapper, og bruk lyse farger. */
+@media print {
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f3f5f7; --text: #111; --muted: #555; --line: #ccc; --accent: #0b5cad; --accent-soft: #e3eef9; }
+  body { background: #fff; color: #111; }
+  .topbar, .footer, .skip, .hero, #carForm, .result-actions, .report-actions, .report-nav, .report-toc, .dep-control, #report-bid, #copy-message, .hint, .btn { display: none !important; }
+  .report-section { break-inside: avoid-page; border-color: #ccc; }
+  .report textarea { border: 1px solid #ccc; min-height: 0; height: auto; }
+  .card { margin: 0; box-shadow: none; }
+  a { color: inherit; text-decoration: none; }
+}
