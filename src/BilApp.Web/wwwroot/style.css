@@ -313,3 +313,85 @@ textarea { resize: vertical; }
 .auth-switch .link { color: var(--accent); font-weight: 600; }
 #authForm .notice { margin: 0 0 14px; }
 #result, #bilen, #slik-virker-det { scroll-margin-top: 72px; }
+
+/* ---------- Merke: et lite norsk bilskilt ---------- */
+.brand { gap: 0; align-items: stretch; border: 2px solid #111; border-radius: 5px; background: #fff; color: #111; overflow: hidden; font-size: 1rem; letter-spacing: .06em; line-height: 1; }
+.brand .eu { background: #1d3fbb; color: #fff; font-size: .6rem; display: grid; place-items: end center; padding: 0 5px 4px; letter-spacing: 0; }
+.brand .txt { padding: 7px 10px 6px; }
+.plate { border-left: 12px solid #1d3fbb; }
+
+/* ---------- Forside ---------- */
+:root { --field: #1f5fd1; --field-ink: #ffffff; --car: #0f1522; --car-shade: #000; --glass: #dbe7ff; }
+@media (prefers-color-scheme: dark) { :root { --field: #13284f; --field-ink: #e6eaf0; --car: #dbe4f2; --car-shade: #9fb0c8; --glass: #0d1117; } }
+.band { padding-block: clamp(48px, 6vw, 80px); padding-inline: max(20px, 5vw); }
+.inner { max-width: 1080px; margin-inline: auto; }
+.hero-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.hero-text { padding: clamp(40px, 6vw, 88px) max(20px, 5vw); display: flex; flex-direction: column; justify-content: center; gap: 22px; max-width: 620px; justify-self: end; width: 100%; }
+.hero-text h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -.025em; line-height: 1.05; }
+.hero-text .lead { margin: 0; opacity: 1; color: var(--muted); }
+.hero-text .hero-note { margin: 0; color: var(--muted); opacity: 1; }
+.cta-row a:not(.btn) { font-weight: 600; }
+.hero-art { background: var(--field); color: var(--field-ink); padding: clamp(28px, 4vw, 56px) max(20px, 5vw); display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.car { width: 100%; max-width: 560px; height: auto; display: block; margin-inline: auto; }
+.car .body { fill: var(--car); }
+.car .shade { fill: var(--car-shade); opacity: .35; }
+.car .glass { fill: var(--glass); }
+.car .edge { fill: none; stroke: var(--glass); stroke-width: 2; opacity: .5; }
+.car .arch { fill: var(--field); }
+.car .tyre { fill: #0b0b0b; }
+.car .rim { fill: #d9dcda; }
+.car .hub { fill: #6c706e; }
+.car .lamp { fill: #fff6c9; }
+.car .tail { fill: #e5322d; }
+.car .ground { fill: #000; opacity: .18; }
+.car .sticker { fill: #fff; stroke: #111; stroke-width: 2; }
+.car .sticker-t { font: 700 15px system-ui, sans-serif; fill: #111; }
+.verdict-card { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; max-width: 480px; width: 100%; margin-inline: auto; display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; align-items: center; }
+.verdict-card .num { grid-row: span 2; font-size: 3rem; font-weight: 800; line-height: 1; color: var(--warn); }
+.verdict-card .num small { font-size: .35em; color: var(--muted); }
+.verdict-card h2 { font-size: 1.2rem; }
+.verdict-card p:not(.num) { color: var(--muted); font-size: .9rem; margin: 0; }
+.verdict-card dl { grid-column: 1 / -1; margin: 10px 0 0; display: grid; grid-template-columns: 1fr auto; }
+.verdict-card dt, .verdict-card dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); font-size: .94rem; }
+.verdict-card dt { color: var(--muted); }
+.verdict-card dd { font-weight: 700; text-align: right; }
+.example-note { text-align: center; font-size: .85rem; opacity: .85; margin: 0; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 28px clamp(32px, 6vw, 80px); align-items: start; }
+.section-lead { color: var(--muted); margin: -12px 0 0; max-width: 24em; }
+.checks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.checks li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 28px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.checks h3 { font-size: 1.2rem; }
+.checks p { color: var(--muted); margin: 6px 0 0; }
+.finding { align-self: start; justify-self: start; font-weight: 600; font-size: .92rem; padding: 6px 12px; border-radius: 8px; }
+.finding.bad { background: var(--bad-soft); color: var(--bad); }
+.finding.warn { background: var(--warn-soft); color: var(--warn); }
+.finding.good { background: var(--good-soft); color: var(--good); }
+.alt { background: var(--surface); border-block: 1px solid var(--line); }
+.road { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; position: relative; }
+.road::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; border-top: 2px dashed var(--input); }
+.road li { position: relative; padding-top: 42px; }
+.road li::before { content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+.road li:last-child::before { background: var(--accent); }
+.road h3 { font-size: 1.1rem; margin-bottom: 6px; }
+.road p { color: var(--muted); margin: 0; }
+.split .faq { max-width: none; }
+.cta-band { text-align: left; }
+.cta-band .inner { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between; }
+.cta-band h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); max-width: 14em; }
+.cta-band .btn.primary { background: #fff; color: #1849a9; }
+.footer-grid p + p { margin-top: 6px; }
+@media (max-width: 900px) {
+  .hero-split, .split { grid-template-columns: minmax(0, 1fr); }
+  .hero-text { justify-self: stretch; max-width: none; }
+}
+@media (max-width: 640px) {
+  .checks li { grid-template-columns: minmax(0, 1fr); }
+  .road { grid-template-columns: minmax(0, 1fr); }
+  .road::before { left: 9px; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2px dashed var(--input); }
+  .road li { padding: 0 0 0 40px; }
+  .cta-row .btn { width: 100%; }
+}
+.cta-band { background: var(--field); color: var(--field-ink); }
+.hero-text .cta-row { align-items: center; margin: 0; }
+.verdict-card .num { margin: 0; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>BilApp – er bruktbilen et godt kjøp?</title>
+  <title>BilApp – er bruktbilen verdt prisen?</title>
   <meta name="description" content="BilApp vurderer bruktbiler for deg: prisanslag, kjente svakheter, røde flagg i annonsen og tips til forhandlingen.">
   <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
@@ -17,10 +17,7 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden"><span class="eu" aria-hidden="true">N</span><span class="txt">BILAPP</span></a>
       <nav class="nav" aria-label="Hovedmeny">
         <a href="#slik-virker-det">Slik virker det</a>
         <a href="/priser">Priser</a>
@@ -31,115 +28,117 @@
   </header>
 
   <main id="main">
-    <section class="hero landing">
-      <div class="wrap hero-grid">
-        <div>
-          <p class="eyebrow">For deg som skal kjøpe bruktbil</p>
-          <h1>Vit om bruktbilen er et godt kjøp, før du byr.</h1>
-          <p class="lead">Lim inn en FINN-annonse. BilApp sammenligner prisen med markedet, finner kjente svakheter for modellen, ser etter røde flagg i annonsen og gir deg tips til forhandlingen.</p>
-          <div class="cta-row">
-            <a class="btn light big" href="/logg-inn?modus=registrer" data-auth="out">Kom i gang gratis</a>
-            <a class="btn light big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
-            <a class="btn outline-light big" href="/priser">Se priser</a>
-          </div>
-          <p class="hero-note">Gratis å prøve. Ingen kortinformasjon.</p>
+    <section class="hero-split">
+      <div class="hero-text">
+        <h1>Er bruktbilen verdt prisen?</h1>
+        <p class="lead">Lim inn FINN-annonsen. Du får vite hva bilen er verdt, hva som pleier å gå galt med akkurat den modellen, og hva du bør by.</p>
+        <div class="cta-row">
+          <a class="btn primary big" href="/logg-inn?modus=registrer" data-auth="out">Sjekk en bil gratis</a>
+          <a class="btn primary big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
+          <a href="/priser">Se priser</a>
         </div>
+        <p class="hero-note">Tre gratis vurderinger i måneden. Du trenger ikke kort.</p>
+      </div>
 
-        <div class="preview" aria-label="Eksempel på en vurdering">
-          <div class="preview-head">
-            <div class="mini-gauge tone-warn"><strong>6</strong><span>av 10</span></div>
-            <div>
-              <p class="preview-verdict">Greit, men forhandle</p>
-              <p class="preview-car">Volkswagen Golf 2017 · 120 000 km</p>
-            </div>
-          </div>
-          <div class="preview-row"><span>Prisen i annonsen</span><strong>189 000 kr</strong></div>
-          <div class="preview-row"><span>Vårt anslag</span><strong>165 000–179 000 kr</strong></div>
-          <ul class="preview-list">
-            <li class="warn">DSG-girkasse: kjent for feil på clutch</li>
-            <li class="bad">«Selges som den står»</li>
-            <li class="good">Normal kilometerstand</li>
-          </ul>
-          <p class="preview-tip">Tips: Start budet rundt 160 000 kr.</p>
+      <div class="hero-art">
+        <svg class="car" viewBox="0 0 640 290" role="img" aria-label="Tegning av en bruktbil med prislapp i vinduet">
+          <ellipse class="ground" cx="322" cy="270" rx="290" ry="12"/>
+          <path class="body" d="M78 236 L62 216 C57 192 59 174 70 160 L118 106 C127 95 139 90 153 90 L372 90 C390 90 404 96 416 106 L474 150 L560 162 C580 165 590 176 592 192 L594 224 C594 231 590 236 583 236 Z"/>
+          <path class="shade" d="M64 204 L593 204 L594 224 C594 231 590 236 583 236 L78 236 Z"/>
+          <path class="body" d="M452 152 L472 146 L478 162 L456 162 Z"/>
+          <path class="glass" d="M134 154 L172 108 C176 103 182 100 188 100 L284 100 L284 154 Z"/>
+          <path class="glass" d="M296 100 L362 100 C372 100 380 103 388 110 L442 154 L296 154 Z"/>
+          <path class="body" opacity=".08" d="M318 100 L338 100 L306 154 L296 154 L296 132 Z"/>
+          <path class="edge" d="M72 162 L560 166"/>
+          <path class="edge" d="M290 160 L290 226 M414 156 C422 182 422 208 416 226"/>
+          <rect class="glass" x="212" y="170" width="24" height="5" rx="2"/>
+          <rect class="glass" x="334" y="170" width="24" height="5" rx="2"/>
+          <path class="lamp" d="M548 166 L586 172 C589 176 589 180 586 183 L556 181 Z"/>
+          <path class="tail" d="M63 168 L80 160 L82 188 L61 190 Z"/>
+          <rect class="sticker" x="192" y="113" width="86" height="32" rx="3"/>
+          <text class="sticker-t" x="235" y="134" text-anchor="middle">189 000,-</text>
+          <path class="arch" d="M106 236 A54 54 0 0 1 214 236 Z M426 236 A54 54 0 0 1 534 236 Z"/>
+          <g><circle class="tyre" cx="160" cy="232" r="44"/><circle class="rim" cx="160" cy="232" r="26"/><circle class="hub" cx="160" cy="232" r="8"/></g>
+          <g><circle class="tyre" cx="480" cy="232" r="44"/><circle class="rim" cx="480" cy="232" r="26"/><circle class="hub" cx="480" cy="232" r="8"/></g>
+        </svg>
+
+        <div class="verdict-card" aria-label="Eksempel på en vurdering">
+          <p class="num">6<small>/10</small></p>
+          <h2>Greit, men forhandle</h2>
+          <p>Volkswagen Golf 1.4 TSI, 2017, 120 000 km</p>
+          <dl>
+            <dt>Prisen i annonsen</dt><dd>189 000 kr</dd>
+            <dt>Hva den er verdt</dt><dd>165 000–179 000 kr</dd>
+            <dt>Start budet på</dt><dd>160 000 kr</dd>
+          </dl>
         </div>
+        <p class="example-note">Eksempel på en vurdering</p>
       </div>
     </section>
 
-    <section class="section" id="slik-virker-det">
-      <div class="wrap">
+    <section class="band">
+      <div class="inner split">
+        <div>
+          <h2 class="section-h">Fire ting vi sjekker før du byr</h2>
+          <p class="section-lead">Slik så det ut for Golfen over. Du får det samme for bilen du ser på.</p>
+        </div>
+        <ul class="checks">
+          <li>
+            <div><h3>Prisen</h3><p>Vi anslår hva bilen er verdt ut fra alder, kilometer, merke og lignende biler du limer inn.</p></div>
+            <span class="finding bad">17 000 kr over anslaget</span>
+          </li>
+          <li>
+            <div><h3>Kjente svakheter</h3><p>Mange modeller har kjente feil i bestemte årganger. Vi sier hva du bør spørre selgeren om.</p></div>
+            <span class="finding warn">DSG-girkassen: spør om clutchen er byttet</span>
+          </li>
+          <li>
+            <div><h3>Annonseteksten</h3><p>Vi leser annonsen og plukker ut ting som bør få deg til å stoppe opp.</p></div>
+            <span class="finding bad">«Selges som den står»</span>
+          </li>
+          <li>
+            <div><h3>EU-kontroll</h3><p>Med registreringsnummeret henter vi frist for EU-kontroll og tekniske data fra Statens vegvesen.</p></div>
+            <span class="finding good">Godkjent til juni 2027</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band alt" id="slik-virker-det">
+      <div class="inner">
         <h2 class="section-h">Slik virker det</h2>
-        <ol class="steps">
-          <li>
-            <span class="step big">1</span>
-            <h3>Lim inn annonsen</h3>
-            <p>Lim inn lenken til en FINN-annonse, eller fyll inn merke, modell, år, km og pris selv.</p>
-          </li>
-          <li>
-            <span class="step big">2</span>
-            <h3>Vi sjekker bilen</h3>
-            <p>Vi sammenligner prisen, regner ut km per år, ser etter kjente svakheter og leser annonseteksten.</p>
-          </li>
-          <li>
-            <span class="step big">3</span>
-            <h3>Du får svaret</h3>
-            <p>En poengsum fra 1 til 10, et prisanslag, ting du bør sjekke og konkrete tips til forhandlingen.</p>
-          </li>
+        <ol class="road">
+          <li><h3>Lim inn annonsen</h3><p>Lenken fra FINN holder. Har du ikke lenke, fyller du inn merke, modell, år, km og pris selv.</p></li>
+          <li><h3>Se over feltene</h3><p>Vi henter det vi kan fra annonsen. Du retter det som ikke stemmer.</p></li>
+          <li><h3>Få svaret</h3><p>Poengsum, prisanslag, hva du bør sjekke og hva du bør by. Det tar under ett minutt.</p></li>
         </ol>
       </div>
     </section>
 
-    <section class="section alt">
-      <div class="wrap">
-        <h2 class="section-h">Dette sjekker vi</h2>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-icon good" aria-hidden="true">kr</span>
-            <h3>Pris mot markedet</h3>
-            <p>Er prisen for høy? Vi anslår hva bilen er verdt ut fra alder, km, merke og lignende biler.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon warn" aria-hidden="true">!</span>
-            <h3>Kjente svakheter</h3>
-            <p>Mange modeller har kjente problemer for bestemte årsmodeller. Vi sier hva du bør spørre om.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon bad" aria-hidden="true">✕</span>
-            <h3>Røde flagg</h3>
-            <p>«Selges som den står», manglende servicehefte eller motorlampe. Vi leser annonsen for deg.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon accent" aria-hidden="true">EU</span>
-            <h3>EU-kontroll</h3>
-            <p>Med registreringsnummeret sjekker vi frist for EU-kontroll og tekniske data hos Statens vegvesen.</p>
-          </article>
+    <section class="band">
+      <div class="inner split">
+        <h2 class="section-h">Spørsmål og svar</h2>
+        <div class="faq">
+          <details>
+            <summary>Hvor kommer prisanslaget fra?</summary>
+            <p>Vi regner ut verditap fra nypris, alder, kilometerstand og merke. Limer du inn priser på lignende biler, teller de mest. Vi jobber med å få tilgang til ferske markedspriser.</p>
+          </details>
+          <details>
+            <summary>Henter dere data fra FINN?</summary>
+            <p>Vi henter bare den ene annonsen du selv limer inn, én gang. Vi søker ikke gjennom FINN og lagrer ikke annonser.</p>
+          </details>
+          <details>
+            <summary>Kan jeg stole blindt på vurderingen?</summary>
+            <p>Nei. Den gir deg et godt utgangspunkt, men erstatter ikke en tilstandstest. Få bilen testet av et uavhengig verksted før du kjøper.</p>
+          </details>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="wrap faq">
-        <h2 class="section-h">Spørsmål og svar</h2>
-        <details>
-          <summary>Hvor kommer prisanslaget fra?</summary>
-          <p>Vi bruker en modell for verditap basert på nypris, alder, kilometerstand og merke. Limer du inn priser på lignende biler, vekter vi dem tyngst. Vi jobber med å få tilgang til ferske markedsdata.</p>
-        </details>
-        <details>
-          <summary>Henter dere data fra FINN?</summary>
-          <p>Vi henter bare den ene annonsen du selv limer inn, én gang. Vi søker ikke gjennom FINN og lagrer ikke annonser.</p>
-        </details>
-        <details>
-          <summary>Kan jeg stole blindt på vurderingen?</summary>
-          <p>Nei. BilApp gir deg et godt utgangspunkt, men erstatter ikke en tilstandstest. Ta alltid en uavhengig test, for eksempel NAF-test, før du kjøper.</p>
-        </details>
-      </div>
-    </section>
-
-    <section class="section cta-band">
-      <div class="wrap">
-        <h2>Klar til å sjekke en bil?</h2>
-        <p>Det tar under ett minutt.</p>
-        <a class="btn light big" href="/logg-inn?modus=registrer" data-auth="out">Opprett gratis konto</a>
-        <a class="btn light big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
+    <section class="band cta-band">
+      <div class="inner">
+        <h2>Sjekk bilen før du ringer selgeren.</h2>
+        <a class="btn primary big" href="/logg-inn?modus=registrer" data-auth="out">Opprett gratis konto</a>
+        <a class="btn primary big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
       </div>
     </section>
   </main>
@@ -147,8 +146,8 @@
   <footer class="footer">
     <div class="wrap footer-grid">
       <div>
-        <p><strong>BilApp</strong> er en prototype. Prisanslag og svakheter er anslag og ikke fasit.</p>
-        <p class="muted">Kjøretøydata fra Statens vegvesen.</p>
+        <p>BilApp er en prototype. Prisanslag og svakheter er anslag, ikke fasit.</p>
+        <p>Kjøretøydata fra Statens vegvesen.</p>
       </div>
       <nav class="footer-nav" aria-label="Bunnmeny">
         <a href="/priser">Priser</a>
