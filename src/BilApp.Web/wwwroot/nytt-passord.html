@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nytt passord – BilApp</title>
   <meta name="description" content="Lag et nytt passord.">
-  <meta name="theme-color" content="#06090e">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,21 +16,21 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="/vurder">Vurder bil</a>
-        <a href="/mine-rapporter">Mine rapporter</a>
-        <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto">Konto</a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
+        <a href="/logg-inn" data-auth="out">Logg inn</a>
+        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="auth-main">
-    <div class="card auth-card">
+  <main id="main">
+    <div class="wrap">
+    <div class="centered">
       <h1>Lag nytt passord</h1>
       <form id="reset-form" method="post" action="/nytt-passord" novalidate>
         <label>E-post<input name="email" type="email" autocomplete="email" required></label>
@@ -44,11 +44,22 @@
       </form>
       <p id="reset-status" role="status" aria-live="polite"></p>
     </div>
+    </div>
   </main>
 
   <footer class="footer">
     <div class="wrap">
-      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
+      </div>
     </div>
   </footer>
 

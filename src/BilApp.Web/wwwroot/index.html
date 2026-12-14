@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>BilApp – er bruktbilen et godt kjøp?</title>
+  <title>BilApp – hva bør du betale for bilen?</title>
   <meta name="description" content="BilApp vurderer bruktbiler for deg: prisanslag, kjente svakheter, røde flagg i annonsen og tips til forhandlingen.">
-  <meta name="theme-color" content="#06090e">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,133 +16,86 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="#slik-virker-det">Slik virker det</a>
-        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
-        <a href="/priser">Priser</a>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
         <a href="/logg-inn" data-auth="out">Logg inn</a>
-        <a href="/vurder" class="btn primary small" data-auth="in" hidden>Vurder bil</a>
+        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero landing">
-      <div class="wrap landing-inner">
+    <div class="wrap">
+      <section class="landing">
         <div>
-          <p class="eyebrow">Bruktbilvurdering</p>
-          <h1>Se verdien.<br><span>By smartere.</span></h1>
-          <p class="lead">Fyll inn bildata og få et prisanslag, en oversikt over mulige svakheter og råd før du byr.</p>
-          <div class="cta-row">
-            <a class="btn light big" href="/logg-inn?modus=registrer" data-auth="out">Kom i gang gratis</a>
-            <a class="btn light big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
-            <a class="btn outline-light big" href="/eksempelrapport">Se eksempelrapport</a>
-          </div>
-          <p class="hero-note">Gratis å prøve. Ingen kortinformasjon.</p>
+          <h1>Hva bør du betale for bilen?</h1>
+          <p class="lead">Få et prisanslag, se kjente feil og sjekk hvor mye bilen kan tape seg i verdi.</p>
+          <form class="regnr-form" action="/vurder" method="get">
+            <label for="regnr">Registreringsnummer</label>
+            <div class="regnr-row">
+              <span class="plate-field">
+                <span class="eu" aria-hidden="true"><svg viewBox="0 0 22 16"><rect width="22" height="16" fill="#ba0c2f"/><path d="M0 8h22M8 0v16" stroke="#fff" stroke-width="4"/><path d="M0 8h22M8 0v16" stroke="#00205b" stroke-width="2"/></svg>N</span>
+                <input id="regnr" name="regnr" class="plate" placeholder="AB 12345" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9">
+              </span>
+              <button type="submit" class="btn primary">Fortsett <span aria-hidden="true">→</span></button>
+            </div>
+            <a class="text-link" href="/vurder">Fyll inn manuelt</a>
+          </form>
         </div>
-      </div>
-      <img class="car" src="/taycan.png" width="1536" height="1024" fetchpriority="high" alt="Sølvgrå Porsche Taycan ved en fjord">
-    </section>
-
-    <section class="wrap wide demo" id="demo">
-      <p class="eyebrow">Eksempelrapport · Fiktive tall · <a href="/eksempelrapport">Se hele rapporten</a></p>
-      <div class="preview-head">
-        <div class="mini-gauge"><strong>8</strong><span>av 10</span></div>
-        <div><h2>Porsche Taycan 4S</h2>
-          <p class="preview-car">2021 · 62 000 km · Elektrisk</p>
+        <div class="visual">
+          <img src="/img/bil.jpg" width="775" height="505" fetchpriority="high" alt="Grå stasjonsvogn parkert foran en murbygning">
         </div>
-      </div>
-      <div class="demo-grid">
-        <article>
-          <p>Selger ber om 599 000 kr</p>
-          <div id="demo-bid"></div>
-        </article>
-        <article>
-          <p class="eyebrow">Før du byr</p>
-          <h3>God pris, men sjekk historikken</h3>
-          <details open><summary>Servicehistorikk mangler</summary>
-            <p>Be om en utskrift fra verkstedet som viser dato og kilometerstand for hver service.</p>
-          </details>
-          <details><summary>Batteriets tilstand</summary>
-            <p>Be om en fersk batterirapport og sjekk hvor mye av batterigarantien som gjenstår.</p>
-          </details>
-          <details><summary>Forslag til startbud</summary>
-            <p>Hvis dokumentasjonen er i orden, kan du prøve 585 000 kr. Det gir deg 14 000 kr å forhandle på opp til annonseprisen.</p>
-            <button class="btn secondary small" id="try-bid">Prøv startbudet</button>
-          </details>
-        </article>
-      </div>
-    </section>
+      </section>
 
-    <section class="section alt" id="slik-virker-det">
-      <div class="wrap checks">
+      <section class="example" aria-labelledby="ex-h">
         <div>
-          <h2 class="section-h">Dette sjekker vi</h2>
-          <p>Fyll inn opplysninger om bilen. Du får en vurdering fra 1 til 10 og forslag til hva du kan by.</p>
+          <p class="eyebrow">Eksempelrapport</p>
+          <h2 id="ex-h" data-ex="title">Volkswagen Golf 1.4 TSI</h2>
+          <p class="meta" data-ex="meta"><span>2017</span><span>128 000 km</span><span>Automat</span></p>
+          <a class="accent-link" href="/eksempelrapport">Se hele rapporten <span aria-hidden="true">↗</span></a>
         </div>
-        <dl>
-          <dt>Pris</dt>
-          <dd>Vi anslår verdien ut fra blant annet alder og kilometerstand. Har du funnet lignende biler, kan du legge inn prisene og sammenligne.</dd>
-          <dt>Modell og årsmodell</dt>
-          <dd>Er det kjente feil på akkurat denne årsmodellen? Du får vite hva du bør spørre selgeren om før visning.</dd>
-          <dt>Annonsetekst</dt>
-          <dd>Vi trekker fram formuleringer som «selges som den står» og opplysninger om feil eller manglende servicehefte.</dd>
-          <dt>EU-kontroll</dt>
-          <dd>Med registreringsnummeret kan du hente neste kontrollfrist og tekniske data fra Statens vegvesen.</dd>
+        <dl class="rows" data-ex="rows">
+          <div><dt>Annonsepris</dt><dd data-ex="asking">169 000 kr</dd></div>
+          <div><dt>Anslått verdi</dt><dd data-ex="value">154 000 kr</dd></div>
+          <div class="total"><dt data-ex="difflabel">Over anslaget</dt><dd data-ex="diff">15 000 kr</dd></div>
         </dl>
-      </div>
-    </section>
+      </section>
 
-    <section class="section">
-      <div class="wrap faq">
-        <h2 class="section-h">Spørsmål og svar</h2>
-        <details>
-          <summary>Hvor kommer prisanslaget fra?</summary>
-          <p>Vi bruker en modell for verditap basert på nypris, alder, kilometerstand og merke. Limer du inn priser på lignende biler, vekter vi dem tyngst. Vi jobber med å få tilgang til ferske markedsdata.</p>
-        </details>
-        <details>
-          <summary>Kan jeg vurdere en bil uten FINN-lenke?</summary>
-          <p>Ja. Du kan alltid fylle inn opplysningene selv.</p>
-        </details>
-        <details>
-          <summary>Kan jeg stole blindt på vurderingen?</summary>
-          <p>Nei. BilApp gir deg et godt utgangspunkt, men erstatter ikke en tilstandstest. Ta alltid en uavhengig test, for eksempel NAF-test, før du kjøper.</p>
-        </details>
-      </div>
-    </section>
-
-    <section class="section cta-band">
-      <div class="wrap">
-        <h2>Klar til å sjekke en bil?</h2>
-        <p>Det tar under ett minutt.</p>
-        <a class="btn light big" href="/logg-inn?modus=registrer" data-auth="out">Opprett gratis konto</a>
-        <a class="btn light big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
-      </div>
-    </section>
+      <section class="steps-section" id="slik-fungerer-det" aria-labelledby="steps-h">
+        <div>
+          <h2 id="steps-h">Slik fungerer det</h2>
+          <ol class="steps">
+            <li>Finn bilen<p>Skriv inn registreringsnummeret, eller fyll inn bilen selv.</p></li>
+            <li>Sjekk opplysningene<p>Rett det som er feil, og lim gjerne inn annonseteksten.</p></li>
+            <li>Les rapporten<p>Pris, verditap, ting du bør sjekke og et forslag til bud.</p></li>
+          </ol>
+        </div>
+        <img class="photo" src="/img/nokler.jpg" width="311" height="350" loading="lazy" alt="Hånd som holder en bilnøkkel foran en bil">
+      </section>
+    </div>
   </main>
 
   <footer class="footer">
-    <div class="wrap footer-grid">
-      <div>
-        <p><strong>BilApp</strong> er en prototype. Prisanslag og svakheter er anslag og ikke fasit.</p>
-        <p class="muted">Kjøretøydata fra Statens vegvesen.</p>
+    <div class="wrap">
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
       </div>
-      <nav class="footer-nav" aria-label="Bunnmeny">
-        <a href="/eksempelrapport">Eksempelrapport</a>
-        <a href="/priser">Priser</a>
-        <a href="/sporsmal">Spørsmål og svar</a>
-        <a href="/kontakt">Kontakt</a>
-        <a href="/personvern">Personvern</a>
-        <a href="/vilkar">Brukervilkår</a>
-        <a href="/logg-inn" data-auth="out">Logg inn</a>
-      </nav>
     </div>
   </footer>
 
   <script type="module" src="/site.js"></script>
+  <script type="module" src="/forside.js"></script>
 </body>
 </html>

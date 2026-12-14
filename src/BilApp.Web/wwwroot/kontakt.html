@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kontakt – BilApp</title>
   <meta name="description" content="Kontakt BilApp.">
-  <meta name="theme-color" content="#06090e">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,39 +16,45 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="/vurder">Vurder bil</a>
-        <a href="/mine-rapporter">Mine rapporter</a>
-        <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
+        <a href="/logg-inn" data-auth="out">Logg inn</a>
+        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero compact">
-      <div class="wrap">
-        <h1>Kontakt</h1>
-        <p class="lead">Spørsmål, feil eller tilbakemeldinger?</p>
+    <div class="wrap">
+      <div class="two-col">
+        <div>
+          <h1>Kontakt oss</h1>
+          <p>BilApp er under utvikling. Kontaktskjema og kundeservice kommer før lansering.</p>
+          <p class="muted" data-todo="kontakt">Utkast: legg inn e-postadresse for kundeservice og eventuelt organisasjonsnummer her.</p>
+          <p><a class="text-link" href="/sporsmal">Se spørsmål og svar</a></p>
+        </div>
+        <img class="photo" src="/img/bygg.jpg" width="313" height="331" alt="Murbygning med sykkel foran en garasjeport">
       </div>
-    </section>
-    <div class="wrap prose">
-      <p>BilApp er under utvikling. Kontaktadresse og kundeservice kommer før lansering.</p>
-      <p class="muted" data-todo="kontakt">Utkast: legg inn e-postadresse for kundeservice og eventuelt organisasjonsnummer her.</p>
     </div>
   </main>
 
   <footer class="footer">
     <div class="wrap">
-      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
-      <nav class="footer-nav" aria-label="Bunnmeny">
-        <a href="/eksempelrapport">Eksempelrapport</a> <a href="/priser">Priser</a> <a href="/sporsmal">Spørsmål og svar</a>
-        <a href="/kontakt">Kontakt</a> <a href="/personvern">Personvern</a> <a href="/vilkar">Brukervilkår</a>
-      </nav>
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
+      </div>
     </div>
   </footer>
 

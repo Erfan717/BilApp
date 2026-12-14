@@ -5,8 +5,8 @@ try {
   const res = await fetch('/api/example-report');
   if (!res.ok) throw new Error();
   const report = await res.json();
-  status.textContent = '';
-  renderReport(document.getElementById('report'), report);
+  status.hidden = true;
+  renderReport(document.getElementById('report'), report, { back: { href: '/', label: 'Til forsiden' } });
 } catch {
   status.textContent = 'Kunne ikke hente eksempelrapporten. Prøv igjen senere.';
 }

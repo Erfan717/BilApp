@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Konto – BilApp</title>
   <meta name="description" content="Innstillinger for kontoen din.">
-  <meta name="theme-color" content="#06090e">
+  <meta name="theme-color" content="#f7f5f1">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,36 +16,39 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="BilApp, til forsiden">
-        <img src="/icons/icon.svg" alt="" width="28" height="28">
-        <span>BilApp</span>
-      </a>
-      <nav class="nav" aria-label="Hovedmeny">
-        <a href="/vurder">Vurder bil</a>
-        <a href="/mine-rapporter">Mine rapporter</a>
-        <a href="/priser">Priser</a>
-        <span class="nav-user" data-auth="in" hidden><a href="/konto">Konto</a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">BilApp<span class="brand-dot">.</span></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="hovedmeny"><span class="sr-only">Meny</span><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 1h30M0 11h30M0 21h30" stroke="currentColor" stroke-width="2"/></svg></button>
+      <nav class="nav" id="hovedmeny" aria-label="Hovedmeny">
+        <a href="/#slik-fungerer-det" data-auth="out">Slik fungerer det</a>
+        <a href="/priser" data-auth="out">Priser</a>
+        <a href="/logg-inn" data-auth="out">Logg inn</a>
+        <a href="/mine-rapporter" data-auth="in" hidden>Mine rapporter</a>
+        <a href="/konto" aria-current="page" data-auth="in" hidden>Min konto</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero compact">
-      <div class="wrap">
-        <h1>Konto</h1>
-        <p class="lead">Innlogget som <strong data-email></strong>.</p>
-      </div>
-    </section>
     <div class="wrap">
-      <section class="card account-section" aria-labelledby="plan-h">
-        <h2 id="plan-h">Abonnement og bruk</h2>
-        <p id="billing" role="status"></p>
-        <p><a href="/priser">Se priser</a></p>
-      </section>
+      <div class="side-layout">
+        <nav class="side-nav" aria-label="Konto">
+          <a href="#profil" aria-current="true">Profil</a>
+          <a href="#sikkerhet">Sikkerhet</a>
+          <button type="button" data-logout>Logg ut</button>
+        </nav>
+        <div>
+          <h1>Min konto</h1>
+          <section class="account-section" id="profil" aria-labelledby="profil-h">
+            <h2 id="profil-h" class="sr-only">Profil</h2>
+            <dl class="rows">
+              <div><dt>E-post</dt><dd data-email></dd></div>
+            </dl>
+            <p id="billing" class="hint" role="status" style="margin-top:16px"></p>
+          </section>
 
-      <section class="card account-section" aria-labelledby="pw-h">
-        <h2 id="pw-h">Passord</h2>
-        <form id="password-form" method="post" action="/konto" novalidate>
+          <section class="account-section" id="sikkerhet" aria-labelledby="pw-h">
+            <h2 id="pw-h">Bytt passord</h2>
+            <form id="password-form" method="post" action="/konto" novalidate>
           <label>Nåværende passord <span class="muted">(tomt hvis du bare bruker Google)</span>
             <input name="current" type="password" autocomplete="current-password">
           </label>
@@ -56,13 +59,15 @@
           <p id="password-status" role="status" aria-live="polite"></p>
           <button type="submit" class="btn secondary">Bytt passord</button>
         </form>
-        <p><a href="/glemt-passord">Glemt passordet?</a></p>
-      </section>
+            <p><a class="text-link" href="/glemt-passord">Glemt passordet?</a></p>
+          </section>
 
-      <section class="card account-section" aria-labelledby="del-h">
-        <h2 id="del-h">Slett konto</h2>
-        <p>Kontoen og alle lagrede rapporter slettes for godt. Det kan ikke angres.</p>
-        <form id="delete-form" method="post" action="/konto" novalidate>
+          <section class="account-section" id="slett" aria-labelledby="del-h">
+            <details class="acc first">
+              <summary id="del-h">Slett konto</summary>
+              <div class="acc-body">
+                <p>Kontoen og alle lagrede rapporter slettes for godt. Det kan ikke angres.</p>
+                <form id="delete-form" method="post" action="/konto" novalidate>
           <label>Passord <span class="muted">(ikke nødvendig hvis du bare bruker Google)</span>
             <input name="password" type="password" autocomplete="current-password">
           </label>
@@ -70,13 +75,27 @@
           <p id="delete-error" class="notice" role="alert" hidden></p>
           <button type="submit" class="btn danger">Slett kontoen min</button>
         </form>
-      </section>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
     </div>
   </main>
 
   <footer class="footer">
     <div class="wrap">
-      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <div class="footer-inner">
+        <nav class="footer-nav" aria-label="Bunnmeny">
+          <a href="/eksempelrapport">Eksempelrapport</a>
+          <a href="/priser">Priser</a>
+          <a href="/sporsmal">Spørsmål og svar</a>
+          <a href="/kontakt">Kontakt oss</a>
+          <a href="/personvern">Personvern</a>
+          <a href="/vilkar">Brukervilkår</a>
+        </nav>
+        <p class="muted">BilApp gir anslag, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper. Kjøretøydata fra Statens vegvesen.</p>
+      </div>
     </div>
   </footer>
 

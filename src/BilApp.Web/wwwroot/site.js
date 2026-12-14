@@ -1,12 +1,13 @@
-import { mountBid } from './bid.js';
+// Felles for alle sider: meny på mobil, innloggingsstatus i menyen, logg ut og «legg til på hjemskjerm».
 
-const demo = document.getElementById('demo-bid');
-if (demo) {
-  const setBid = mountBid(demo, 599000, [580000, 640000]);
-  document.getElementById('try-bid').addEventListener('click', () => setBid(585000));
+const menuBtn = document.querySelector('.menu-btn');
+if (menuBtn) {
+  const nav = document.getElementById(menuBtn.getAttribute('aria-controls'));
+  menuBtn.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
 }
-
-// Felles for alle sider: viser innloggingsstatus i menyen, logg ut og «legg til på hjemskjerm».
 
 async function loadUser() {
   try {

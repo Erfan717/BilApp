@@ -3,7 +3,7 @@ import { renderReport } from './report.js';
 
 const id = new URLSearchParams(location.search).get('id');
 const status = document.getElementById('report-status');
-const actions = document.querySelector('.report-actions');
+const root = document.getElementById('report');
 
 async function load() {
   if (!id) {
@@ -13,23 +13,27 @@ async function load() {
   try {
     const data = await call('GET', `/api/reports/${encodeURIComponent(id)}`);
     status.textContent = '';
-    renderReport(document.getElementById('report'), { ...data.report, id: data.id });
+    status.hidden = true;
+    renderReport(root, { ...data.report, id: data.id }, {
+      back: { href: '/mine-rapporter', label: 'Mine rapporter' },
+      actions: '<p><button type="button" class="link" data-delete>Slett rapporten</button></p>',
+    });
     document.title = `${data.report.car.make} ${data.report.car.model} – BilApp`;
-    actions.hidden = false;
+    root.querySelector('[data-delete]').addEventListener('click', remove);
   } catch (e) {
     status.textContent = e.message;
   }
 }
 
-document.querySelector('[data-print]').addEventListener('click', () => window.print());
-document.querySelector('[data-delete]').addEventListener('click', async () => {
+async function remove() {
   if (!window.confirm('Slette rapporten for godt?')) return;
   try {
     await call('DELETE', `/api/reports/${encodeURIComponent(id)}`);
     location.href = '/mine-rapporter';
   } catch (e) {
+    status.hidden = false;
     status.textContent = e.message;
   }
-});
+}
 
 load();
