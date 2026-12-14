@@ -39,6 +39,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.AddHttpClient<FinnClient>(c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<VegvesenClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<AdReader>(c => c.Timeout = TimeSpan.FromSeconds(35));
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
@@ -98,16 +99,22 @@ api.MapPost("/auth/logout", async (SignInManager<IdentityUser> signIn) =>
     return Results.NoContent();
 });
 
+var finnEnabled = app.Configuration.GetValue<bool>("Finn:Enabled");
 api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
-    ? Results.Ok(new { loggedIn = true, email = ctx.User.Identity.Name })
+    ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = !string.IsNullOrWhiteSpace(app.Configuration["OPENAI_API_KEY"]), email = ctx.User.Identity.Name })
     : Results.Ok(new { loggedIn = false, email = (string?)null }));
 
 var secured = api.MapGroup("").RequireAuthorization();
 
 secured.MapPost("/evaluate", (CarInput car) => Results.Ok(Evaluator.Evaluate(car, DateTime.Now)));
 
+secured.MapPost("/ad-review", async (AdRequest req, AdReader reader, CancellationToken ct) =>
+    await Guard(async () => Results.Ok(await reader.ReadAsync(req.Description, ct))));
+
 secured.MapPost("/finn", async (UrlRequest req, FinnClient finn, CancellationToken ct) =>
-    await Guard(async () => Results.Ok(await finn.FetchAsync(req.Url, ct))));
+    finnEnabled
+        ? await Guard(async () => Results.Ok(await finn.FetchAsync(req.Url, ct)))
+        : Results.Json(new { error = "Automatisk FINN-import er ikke aktivert." }, statusCode: 503));
 
 secured.MapPost("/vegvesen", async (RegnrRequest req, VegvesenClient svv, CancellationToken ct) =>
     await Guard(async () => Results.Ok(await svv.LookupAsync(req.Regnr, ct))));

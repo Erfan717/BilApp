@@ -4,6 +4,7 @@ services:
     ports:
       - "8080:8080"
     environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       # Gratis nøkkel fra Statens vegvesen. Legg den i en .env-fil ved siden av denne filen.
       - VEGVESEN_API_KEY=${VEGVESEN_API_KEY:-}
     volumes:

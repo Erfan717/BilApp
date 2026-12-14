@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>BilApp – er bruktbilen et godt kjøp?</title>
   <meta name="description" content="BilApp vurderer bruktbiler for deg: prisanslag, kjente svakheter, røde flagg i annonsen og tips til forhandlingen.">
-  <meta name="theme-color" content="#1849a9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#06090e">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -32,87 +31,68 @@
 
   <main id="main">
     <section class="hero landing">
-      <div class="wrap hero-grid">
+      <div class="wrap landing-inner">
         <div>
-          <p class="eyebrow">For deg som skal kjøpe bruktbil</p>
-          <h1>Vit om bruktbilen er et godt kjøp, før du byr.</h1>
-          <p class="lead">Lim inn en FINN-annonse. BilApp sammenligner prisen med markedet, finner kjente svakheter for modellen, ser etter røde flagg i annonsen og gir deg tips til forhandlingen.</p>
+          <p class="eyebrow">Bruktbilvurdering</p>
+          <h1>Se verdien.<br><span>By smartere.</span></h1>
+          <p class="lead">Fyll inn bildata og få et prisanslag, en oversikt over mulige svakheter og råd før du byr.</p>
           <div class="cta-row">
             <a class="btn light big" href="/logg-inn?modus=registrer" data-auth="out">Kom i gang gratis</a>
             <a class="btn light big" href="/vurder" data-auth="in" hidden>Vurder en bil</a>
-            <a class="btn outline-light big" href="/priser">Se priser</a>
+            <a class="btn outline-light big" href="#demo">Prøv et bud ↓</a>
           </div>
           <p class="hero-note">Gratis å prøve. Ingen kortinformasjon.</p>
         </div>
+      </div>
+      <img class="car" src="/taycan.png" width="1536" height="1024" fetchpriority="high" alt="Sølvgrå Porsche Taycan ved en fjord">
+    </section>
 
-        <div class="preview" aria-label="Eksempel på en vurdering">
-          <div class="preview-head">
-            <div class="mini-gauge tone-warn"><strong>6</strong><span>av 10</span></div>
-            <div>
-              <p class="preview-verdict">Greit, men forhandle</p>
-              <p class="preview-car">Volkswagen Golf 2017 · 120 000 km</p>
-            </div>
-          </div>
-          <div class="preview-row"><span>Prisen i annonsen</span><strong>189 000 kr</strong></div>
-          <div class="preview-row"><span>Vårt anslag</span><strong>165 000–179 000 kr</strong></div>
-          <ul class="preview-list">
-            <li class="warn">DSG-girkasse: kjent for feil på clutch</li>
-            <li class="bad">«Selges som den står»</li>
-            <li class="good">Normal kilometerstand</li>
-          </ul>
-          <p class="preview-tip">Tips: Start budet rundt 160 000 kr.</p>
+    <section class="wrap wide demo" id="demo">
+      <p class="eyebrow">Eksempelrapport · Fiktive tall</p>
+      <div class="preview-head">
+        <div class="mini-gauge"><strong>8</strong><span>av 10</span></div>
+        <div><h2>Porsche Taycan 4S</h2>
+          <p class="preview-car">2021 · 62 000 km · Elektrisk</p>
         </div>
+      </div>
+      <div class="demo-grid">
+        <article>
+          <p>Selger ber om 599 000 kr</p>
+          <div id="demo-bid"></div>
+        </article>
+        <article>
+          <p class="eyebrow">Før du byr</p>
+          <h3>God pris, men sjekk historikken</h3>
+          <details open><summary>Servicehistorikk mangler</summary>
+            <p>Be om en utskrift fra verkstedet som viser dato og kilometerstand for hver service.</p>
+          </details>
+          <details><summary>Batteriets tilstand</summary>
+            <p>Be om en fersk batterirapport og sjekk hvor mye av batterigarantien som gjenstår.</p>
+          </details>
+          <details><summary>Forslag til startbud</summary>
+            <p>Hvis dokumentasjonen er i orden, kan du prøve 585 000 kr. Det gir deg 14 000 kr å forhandle på opp til annonseprisen.</p>
+            <button class="btn secondary small" id="try-bid">Prøv startbudet</button>
+          </details>
+        </article>
       </div>
     </section>
 
-    <section class="section" id="slik-virker-det">
-      <div class="wrap">
-        <h2 class="section-h">Slik virker det</h2>
-        <ol class="steps">
-          <li>
-            <span class="step big">1</span>
-            <h3>Lim inn annonsen</h3>
-            <p>Lim inn lenken til en FINN-annonse, eller fyll inn merke, modell, år, km og pris selv.</p>
-          </li>
-          <li>
-            <span class="step big">2</span>
-            <h3>Vi sjekker bilen</h3>
-            <p>Vi sammenligner prisen, regner ut km per år, ser etter kjente svakheter og leser annonseteksten.</p>
-          </li>
-          <li>
-            <span class="step big">3</span>
-            <h3>Du får svaret</h3>
-            <p>En poengsum fra 1 til 10, et prisanslag, ting du bør sjekke og konkrete tips til forhandlingen.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap">
-        <h2 class="section-h">Dette sjekker vi</h2>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-icon good" aria-hidden="true">kr</span>
-            <h3>Pris mot markedet</h3>
-            <p>Er prisen for høy? Vi anslår hva bilen er verdt ut fra alder, km, merke og lignende biler.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon warn" aria-hidden="true">!</span>
-            <h3>Kjente svakheter</h3>
-            <p>Mange modeller har kjente problemer for bestemte årsmodeller. Vi sier hva du bør spørre om.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon bad" aria-hidden="true">✕</span>
-            <h3>Røde flagg</h3>
-            <p>«Selges som den står», manglende servicehefte eller motorlampe. Vi leser annonsen for deg.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon accent" aria-hidden="true">EU</span>
-            <h3>EU-kontroll</h3>
-            <p>Med registreringsnummeret sjekker vi frist for EU-kontroll og tekniske data hos Statens vegvesen.</p>
-          </article>
+    <section class="section alt" id="slik-virker-det">
+      <div class="wrap checks">
+        <div>
+          <h2 class="section-h">Dette sjekker vi</h2>
+          <p>Fyll inn opplysninger om bilen. Du får en vurdering fra 1 til 10 og forslag til hva du kan by.</p>
         </div>
+        <dl>
+          <dt>Pris</dt>
+          <dd>Vi anslår verdien ut fra blant annet alder og kilometerstand. Har du funnet lignende biler, kan du legge inn prisene og sammenligne.</dd>
+          <dt>Modell og årsmodell</dt>
+          <dd>Er det kjente feil på akkurat denne årsmodellen? Du får vite hva du bør spørre selgeren om før visning.</dd>
+          <dt>Annonsetekst</dt>
+          <dd>Vi trekker fram formuleringer som «selges som den står» og opplysninger om feil eller manglende servicehefte.</dd>
+          <dt>EU-kontroll</dt>
+          <dd>Med registreringsnummeret kan du hente neste kontrollfrist og tekniske data fra Statens vegvesen.</dd>
+        </dl>
       </div>
     </section>
 
@@ -124,8 +104,8 @@
           <p>Vi bruker en modell for verditap basert på nypris, alder, kilometerstand og merke. Limer du inn priser på lignende biler, vekter vi dem tyngst. Vi jobber med å få tilgang til ferske markedsdata.</p>
         </details>
         <details>
-          <summary>Henter dere data fra FINN?</summary>
-          <p>Vi henter bare den ene annonsen du selv limer inn, én gang. Vi søker ikke gjennom FINN og lagrer ikke annonser.</p>
+          <summary>Kan jeg vurdere en bil uten FINN-lenke?</summary>
+          <p>Ja. Du kan alltid fylle inn opplysningene selv.</p>
         </details>
         <details>
           <summary>Kan jeg stole blindt på vurderingen?</summary>
