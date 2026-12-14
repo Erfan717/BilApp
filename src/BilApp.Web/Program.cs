@@ -138,6 +138,9 @@ api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == tru
 
 api.MapAccount(app.Configuration);
 
+// Gratis eksempelrapport for forsiden. Fiktiv bil, ekte beregning.
+api.MapGet("/example-report", () => Results.Ok(ExampleReport.Build(DateTime.Now)));
+
 var secured = api.MapGroup("").RequireAuthorization();
 
 secured.MapReports();
@@ -214,6 +217,12 @@ public partial class Program
         ["/rapport"] = new("/rapport.html", RequiresLogin: true),
         ["/konto"] = new("/konto.html", RequiresLogin: true),
         ["/glemt-passord"] = new("/glemt-passord.html"),
+        ["/eksempelrapport"] = new("/eksempelrapport.html"),
+        ["/betaling"] = new("/betaling.html", RequiresLogin: true),
+        ["/sporsmal"] = new("/sporsmal.html"),
+        ["/kontakt"] = new("/kontakt.html"),
+        ["/personvern"] = new("/personvern.html"),
+        ["/vilkar"] = new("/vilkar.html"),
         ["/nytt-passord"] = new("/nytt-passord.html"),
     };
 }

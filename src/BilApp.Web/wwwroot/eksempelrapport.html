@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Eksempelrapport – BilApp</title>
+  <meta name="description" content="Se en hel bilrapport fra BilApp for en fiktiv bil.">
+  <meta name="theme-color" content="#06090e">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/vurder">Vurder bil</a>
+        <a href="/mine-rapporter">Mine rapporter</a>
+        <a href="/priser">Priser</a>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero compact">
+      <div class="wrap">
+        <p class="eyebrow">Eksempelrapport · Fiktiv bil</p>
+        <h1>Slik ser en rapport ut</h1>
+        <p class="lead">Bilen er oppdiktet, men rapporten er regnet ut med den samme modellen som brukes når du vurderer en ekte bil.</p>
+        <p data-auth="out"><a class="btn primary" href="/logg-inn?modus=registrer">Vurder din egen bil</a></p>
+        <p data-auth="in" hidden><a class="btn primary" href="/vurder">Vurder din egen bil</a></p>
+      </div>
+    </section>
+    <div class="wrap">
+      <p id="report-status" role="status" aria-live="polite">Henter eksempelrapporten …</p>
+      <div id="report"></div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <nav class="footer-nav" aria-label="Bunnmeny">
+        <a href="/eksempelrapport">Eksempelrapport</a> <a href="/priser">Priser</a> <a href="/sporsmal">Spørsmål og svar</a>
+        <a href="/kontakt">Kontakt</a> <a href="/personvern">Personvern</a> <a href="/vilkar">Brukervilkår</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+  <script type="module" src="/eksempel.js"></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Spørsmål og svar – BilApp</title>
+  <meta name="description" content="Vanlige spørsmål om BilApp.">
+  <meta name="theme-color" content="#06090e">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/vurder">Vurder bil</a>
+        <a href="/mine-rapporter">Mine rapporter</a>
+        <a href="/priser">Priser</a>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero compact">
+      <div class="wrap">
+        <h1>Spørsmål og svar</h1>
+        <p class="lead">Det folk lurer mest på.</p>
+      </div>
+    </section>
+    <div class="wrap prose">
+      <div class="faq">
+        <details><summary>Hvor kommer prisanslaget fra?</summary>
+          <p>Vi regner ut en estimert markedsverdi ut fra nypris, alder, kilometerstand, merke, girkasse, drivstoff, utstyr og tilstand du oppgir. Legger du inn priser på lignende biler, vekter vi dem tyngst. Anslaget gjelder annonsepriser. Vi har ikke tilgang til faktiske salgspriser ennå.</p></details>
+        <details><summary>Hvordan regnes poengsummen ut?</summary>
+          <p>Poengsummen fra 1 til 10 er et vektet snitt av pris (30 %), driftssikkerhet (25 %), forventet verditap (20 %), kjøretøyhistorikk (15 %) og vedlikeholdskostnader (10 %). I rapporten ser du poeng og begrunnelse for hver del. Vektingen er foreløpig.</p></details>
+        <details><summary>Hva skjer hvis jeg mangler opplysninger?</summary>
+          <p>Da senker vi påliteligheten til vurderingen, ikke karakteren. Rapporten viser hvilke opplysninger som vil gjøre vurderingen bedre.</p></details>
+        <details><summary>Bruker dere kunstig intelligens?</summary>
+          <p>AI brukes til tekst: å lese annonseteksten, forklare rapporten og formulere meldingen til selger. Alle tall regnes ut av vår egen modell. Svar fra AI med tall som ikke står i rapporten, blir forkastet.</p></details>
+        <details><summary>Betyr en kjent svakhet at bilen har feilen?</summary>
+          <p>Nei. En kjent svakhet ved modellen betyr at du bør sjekke og spørre om det, ikke at akkurat denne bilen har feilen.</p></details>
+        <details><summary>Sjekker dere heftelser og kilometerhistorikk?</summary>
+          <p>Ikke ennå. Det krever avtaler vi jobber med. Til da står det tydelig i rapporten at det ikke er kontrollert. Sjekk heftelser selv i Løsøreregisteret hos Brønnøysundregistrene før du betaler.</p></details>
+        <details><summary>Sendes det noe til selgeren?</summary>
+          <p>Nei. Bud og meldinger sendes aldri fra BilApp. Du kopierer meldingen og sender den selv.</p></details>
+        <details><summary>Kan jeg stole blindt på vurderingen?</summary>
+          <p>Nei. BilApp gir deg et godt utgangspunkt, men erstatter ikke en tilstandstest. Ta alltid en uavhengig test før du kjøper.</p></details>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <nav class="footer-nav" aria-label="Bunnmeny">
+        <a href="/eksempelrapport">Eksempelrapport</a> <a href="/priser">Priser</a> <a href="/sporsmal">Spørsmål og svar</a>
+        <a href="/kontakt">Kontakt</a> <a href="/personvern">Personvern</a> <a href="/vilkar">Brukervilkår</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+</body>
+</html>

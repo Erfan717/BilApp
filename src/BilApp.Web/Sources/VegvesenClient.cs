@@ -72,6 +72,8 @@ public sealed partial class VegvesenClient(HttpClient http, IConfiguration confi
             InspectionDeadline = Str(k, "periodiskKjoretoyKontroll", "kontrollfrist"),
             LastApproved = Str(k, "periodiskKjoretoyKontroll", "sistGodkjent"),
             RegistrationStatus = Str(k, "registrering", "registreringsstatus", "kodeBeskrivelse"),
+            PowerKw = TryPath(motor, out var kw, "motor", 0, "drivstoff", 0, "maksNettoEffekt") && kw.ValueKind == JsonValueKind.Number
+                ? kw.GetDouble() : null,
         };
     }
 

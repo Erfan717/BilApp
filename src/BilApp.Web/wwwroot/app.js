@@ -12,8 +12,8 @@ async function api(path, body) {
     body: JSON.stringify(body),
   });
   if (res.status === 402) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Du har brukt opp gratisvurderingene.');
+    window.location.href = '/betaling';
+    throw new Error('Du har brukt opp gratisvurderingene.');
   }
   if (res.status === 401) {
     window.location.href = '/logg-inn?retur=/vurder';
@@ -153,6 +153,7 @@ document.getElementById('svvBtn').addEventListener('click', async (ev) => {
       if (!form.elements.fuel.value) setField('fuel', vehicle.fuel);
       if (!form.elements.gearbox.value) setField('gearbox', vehicle.gearbox);
       if (!form.elements.importStatus.value) setField('importStatus', vehicle.imported ? 'importert' : 'norsk');
+      if (!form.elements.horsepower.value && vehicle.horsepower) setField('horsepower', vehicle.horsepower);
       updateChecklist();
       const parts = [`${vehicle.make} ${vehicle.model}`.trim(), vehicle.year && `første gang registrert ${vehicle.year}`, vehicle.inspectionDeadline && `EU-kontroll innen ${vehicle.inspectionDeadline}`].filter(Boolean);
       status('svvStatus', `Fant: ${parts.join(', ')}.`, 'ok');
@@ -184,12 +185,30 @@ form.addEventListener('submit', async (ev) => {
   body.vehicle = vehicle && plate(vehicle.regnr) === plate(body.regnr) ? vehicle : null;
   await withBusy(document.getElementById('submitBtn'), async () => {
     try {
+      showAnalyzing();
       render(await api('/api/evaluate', body));
     } catch (e) {
       showNotice(e.message);
     }
   });
 });
+
+// «Analyse pågår»: vises mens rapporten lages.
+function showAnalyzing() {
+  result.hidden = false;
+  result.innerHTML = `
+    <section class="analyzing" aria-live="polite" aria-busy="true">
+      <h2>Analyserer bilen …</h2>
+      <progress aria-label="Analyse pågår"></progress>
+      <ul class="analyzing-steps">
+        <li>Beregner markedsverdi og verditap</li>
+        <li>Ser etter kjente feil for modellen</li>
+        <li>Kontrollerer offentlige opplysninger</li>
+        <li>Leser annonseteksten</li>
+      </ul>
+    </section>`;
+  result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 function hideResult() {
   result.hidden = true;

@@ -234,7 +234,7 @@ function history(h) {
       <th scope="row">${esc(c.label)}</th>
       <td><span class="tag tone-${STATUS_TONE[c.status] ?? 'neutral'}">${esc(STATUS[c.status] ?? c.status)}</span></td>
       <td>${esc(c.value ?? '–')}</td>
-      <td class="muted">${esc(c.note ?? '')} <small>Kilde: ${esc(c.source)}</small></td>
+      <td class="muted">${esc(c.note ?? '')} <small>Kilde: ${esc(c.source)}${c.checkedAt ? `, kontrollert ${new Date(c.checkedAt).toLocaleString('nb-NO')}` : ''}</small></td>
     </tr>`;
   return section('historikk', 'Kjøretøyhistorikk og offentlige opplysninger', `
     ${h.discrepancies.length ? `<div class="notice tone-bad"><strong>Avvik mellom annonsen og registeret</strong>
@@ -244,7 +244,7 @@ function history(h) {
       <tbody>${h.checks.map(row).join('')}</tbody>
     </table></div>
     <h3>Heftelser</h3>
-    <p data-status="${esc(h.liens.status)}"><span class="tag tone-${STATUS_TONE[h.liens.status] ?? 'neutral'}">${esc(STATUS[h.liens.status] ?? h.liens.status)}</span> ${esc(h.liens.note ?? h.liens.value ?? '')}</p>
+    <p data-status="${esc(h.liens.status)}"><span class="tag tone-${STATUS_TONE[h.liens.status] ?? 'neutral'}">${esc(STATUS[h.liens.status] ?? h.liens.status)}</span> ${esc(h.liens.value ?? '')} ${esc(h.liens.note ?? '')}${h.liens.checkedAt ? ` <small>Kontrollert ${new Date(h.liens.checkedAt).toLocaleString('nb-NO')}.</small>` : ''}</p>
     <p class="basis">Heftelser gir ikke poengtrekk, men vises som egen advarsel.</p>`);
 }
 

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Betaling – BilApp</title>
+  <meta name="description" content="Betal for en fullstendig bilvurdering.">
+  <meta name="theme-color" content="#06090e">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Hopp til innholdet</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="BilApp, til forsiden">
+        <img src="/icons/icon.svg" alt="" width="28" height="28">
+        <span>BilApp</span>
+      </a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="/vurder">Vurder bil</a>
+        <a href="/mine-rapporter">Mine rapporter</a>
+        <a href="/priser">Priser</a>
+        <span class="nav-user" data-auth="in" hidden><a href="/konto" data-email></a><button type="button" class="btn ghost small" data-logout>Logg ut</button></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero compact">
+      <div class="wrap">
+        <h1>Betaling</h1>
+        <p class="lead">Du har brukt opp gratisvurderingene dine. Velg en pakke for å fortsette.</p>
+      </div>
+    </section>
+    <div class="wrap">
+      <p id="billing" class="hint" role="status"></p>
+      <form id="checkout-form" class="card" novalidate>
+        <fieldset>
+          <legend>Velg pakke</legend>
+          <label class="checkbox"><input type="radio" name="plan" value="enkel" checked> Én rapport</label>
+          <label class="checkbox"><input type="radio" name="plan" value="pakke"> Pakke med flere rapporter</label>
+          <label class="checkbox"><input type="radio" name="plan" value="abonnement"> Abonnement</label>
+        </fieldset>
+        <p class="hint">Prisene er ikke bestemt ennå. Se <a href="/priser">prissiden</a>.</p>
+        <button type="submit" class="btn primary big">Gå til betaling</button>
+        <p id="checkout-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>BilApp er en prototype. Prisanslag og svakheter er anslag og ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
+      <nav class="footer-nav" aria-label="Bunnmeny">
+        <a href="/eksempelrapport">Eksempelrapport</a> <a href="/priser">Priser</a> <a href="/sporsmal">Spørsmål og svar</a>
+        <a href="/kontakt">Kontakt</a> <a href="/personvern">Personvern</a> <a href="/vilkar">Brukervilkår</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js"></script>
+  <script type="module" src="/betaling.js"></script>
+</body>
+</html>

@@ -386,13 +386,14 @@ public static class Evaluator
         list.Add(odo is null
             ? new("km", "Kilometerhistorikk", "ikke_kontrollert", null, "Ingen kilde ennå",
                 "Ikke kontrollert. Vi har ennå ikke tilgang til kilometeravlesninger. Be selger om EU-kontrollrapportene.")
-            : new("km", "Kilometerhistorikk", odo.Status, odo.Value, odo.Source, odo.Note));
+            : new("km", "Kilometerhistorikk", odo.Status, odo.Value, odo.Source, odo.Note, odo.CheckedAt));
 
         var lien = checks.Liens;
         var liens = lien is null
             ? new HistoryCheck("heftelser", "Registrerte heftelser", "ikke_kontrollert", null, "Brønnøysundregistrene",
                 "Ikke kontrollert. Sjekk selv i Løsøreregisteret (brreg.no) før du betaler. Heftelser følger bilen ved salg.")
-            : new HistoryCheck("heftelser", "Registrerte heftelser", lien.Status, lien.Value, lien.Source, lien.Note);
+            : new HistoryCheck("heftelser", "Registrerte heftelser", lien.Status, lien.Value, lien.Source,
+                lien.Checked ? $"{lien.Note} Et registrert pantebeløp er ikke bekreftet gjenværende gjeld.".Trim() : lien.Note, lien.CheckedAt);
 
         return new HistorySection(list, discrepancies, liens);
     }
