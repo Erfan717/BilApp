@@ -97,4 +97,43 @@ public class AiServiceTests
     [InlineData("7,5 av 10", "7.5")]
     [InlineData("12,0 %", "12")]
     public void TallNormaliseres(string text, string expected) => Assert.Contains(expected, NumberGuard.Numbers(text));
+
+    private static readonly CarInput Input = new()
+    {
+        Make = "Toyota", Model = "RAV4", Year = "2019", Km = "90000", Price = "249000", Fuel = "hybrid", Gearbox = "automat",
+        Description = "Pen bil. Selges som den står.",
+    };
+
+    private static object Assessment(string summary, string opinion = "for_lavt") => new
+    {
+        summary, price_opinion = opinion, price_reason = "Populær modell med god etterspørsel.",
+        concerns = new[] { new { title = "Selges som den står", reason = "Det blir vanskeligere å klage." } },
+        questions = new[] { "Har bilen fulgt serviceprogrammet?" },
+    };
+
+    [Fact]
+    public async Task AiVurderingLeserSvaret()
+    {
+        var a = await Service(Assessment("Greit kjøp hvis servicen er i orden."), out var h).AssessAsync(Report, Input, default);
+        Assert.Equal("for_lavt", a.PriceOpinion);
+        Assert.Single(a.Concerns);
+        Assert.Single(a.Questions);
+        Assert.Contains("Pen bil. Selges som den st", h.LastBody); // annonseteksten er med i grunnlaget
+    }
+
+    [Fact]
+    public async Task AiVurderingMedOppdiktedeTallForkastes() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
+            Service(Assessment("Bilen er verdt 312 345 kr."), out _).AssessAsync(Report, Input, default));
+
+    [Fact]
+    public async Task UkjentPrisvurderingBlirUsikker()
+    {
+        var a = await Service(Assessment("Greit kjøp.", "kjempebra"), out _).AssessAsync(Report, Input, default);
+        Assert.Equal("usikker", a.PriceOpinion);
+    }
+
+    [Fact]
+    public async Task AiVurderingUtenNokkelErAvslaatt() =>
+        await Assert.ThrowsAsync<UserFacingException>(() => new DisabledAiService().AssessAsync(Report, Input, default));
 }

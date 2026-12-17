@@ -177,6 +177,14 @@ secured.MapPost("/ai/explain", async (AiReportRequest req, HttpContext ctx, AppD
             : Results.Ok(new { text = await ai.ExplainReportAsync(report, ct) });
     }));
 
+secured.MapPost("/ai/assessment", async (AiReportRequest req, HttpContext ctx, AppDbContext db, IAiService ai, CancellationToken ct) =>
+    await Guard(async () =>
+    {
+        var loaded = await ReportEndpoints.LoadWithInputAsync(db, ctx, req.ReportId, ct);
+        return loaded is not { } x ? Results.NotFound(new { error = "Fant ikke rapporten." })
+            : Results.Ok(await ai.AssessAsync(x.Report, x.Input, ct));
+    }));
+
 secured.MapPost("/ai/seller-message", async (AiReportRequest req, HttpContext ctx, AppDbContext db, IAiService ai, CancellationToken ct) =>
     await Guard(async () =>
     {

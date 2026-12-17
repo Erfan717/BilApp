@@ -100,6 +100,19 @@ public static class ReportEndpoints
         return JsonSerializer.Deserialize<CarReport>(json, options);
     }
 
+    /// <summary>Rapporten og det brukeren la inn, eller null hvis den ikke finnes eller tilhører en annen.</summary>
+    public static async Task<(CarReport Report, CarInput Input)?> LoadWithInputAsync(AppDbContext db, HttpContext ctx, Guid id, CancellationToken ct)
+    {
+        var userId = UserId(ctx);
+        var row = await db.Reports.Where(r => r.Id == id && r.UserId == userId)
+            .Select(r => new { r.ReportJson, r.InputJson }).FirstOrDefaultAsync(ct);
+        if (row is null) return null;
+        var options = ctx.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        var report = JsonSerializer.Deserialize<CarReport>(row.ReportJson, options);
+        var input = JsonSerializer.Deserialize<CarInput>(row.InputJson, options);
+        return report is null || input is null ? null : (report, input);
+    }
+
     private static async Task<BillingStatus> StatusFor(AppDbContext db, string userId, BillingOptions options, IPaymentProvider? payment, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
