@@ -1,6 +1,6 @@
 // Enkel service worker: henter alltid ferskt fra nett, og faller tilbake på
 // sist lagrede versjon av selve siden hvis du er uten nett. API-kall lagres aldri.
-const CACHE = 'bilapp-v10';
+const CACHE = 'bilapp-v12';
 const SHELL = ['/', '/style.css', '/app.js', '/report.js', '/review.js', '/site.js', '/fonts/inter.woff2', '/fonts/source-serif-4.woff2', '/icons/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

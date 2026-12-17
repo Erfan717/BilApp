@@ -322,6 +322,25 @@ caption { text-align: left; font-weight: 600; padding: 12px 0 6px; }
 blockquote { margin: 6px 0; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); font-style: italic; }
 .question { font-weight: 500; }
 
+/* AI sin vurdering */
+.ai-box { margin: 36px 0 0; padding: 24px 28px; background: var(--panel); border-radius: 10px; border-left: 3px solid var(--accent); }
+.ai-box h3 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; margin-bottom: 12px; }
+.ai-box .finding-list li:first-child { padding-top: 8px; }
+.ai-box .hint { margin: 12px 0 0; }
+
+/* Kort vurdering */
+.short { max-width: 640px; }
+.short .headline { margin-bottom: 28px; }
+.short-rows dd { white-space: normal; text-align: right; }
+.check-text { display: block; }
+.check-text small { display: block; color: var(--muted); font-size: .92rem; margin-top: 4px; }
+.short-bid { margin: 36px 0 8px; }
+.short-bid .label { font-weight: 600; margin: 0; }
+.short-bid .bid-amount { margin: 6px 0 20px; }
+.more-link { display: inline-block; margin-top: 28px; font-size: 1.15rem; }
+.back-short { margin-bottom: 12px; color: var(--text); }
+@media print { .short-view { display: none !important; } .full-view[hidden] { display: block !important; } .back-short { display: none; } }
+
 /* Bud */
 .bid-amount { font-family: var(--serif); font-size: clamp(3rem, 8vw, 4.6rem); line-height: 1; margin: 8px 0 28px; display: block; }
 .bid-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; padding: 0; border: 0; border-radius: 99px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--fill, 50%) 100% no-repeat, var(--panel-2); margin: 10px 0 24px; box-shadow: none; }

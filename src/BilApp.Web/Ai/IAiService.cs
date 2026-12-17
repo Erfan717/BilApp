@@ -9,6 +9,15 @@ namespace BilApp.Web.Ai;
 public record AdRequest(string? Description);
 public record AdFinding(string Topic, string Quote);
 
+/// <summary>Et punkt AI mener kjøperen bør se nærmere på, med begrunnelse.</summary>
+public record AiConcern(string Title, string Reason);
+
+/// <summary>
+/// AI sin «andre mening» om en ferdig beregnet rapport. Den overstyrer aldri tallene.
+/// PriceOpinion er en av: rimelig, for_hoyt, for_lavt, usikker. Den sier om anslaget vårt virker riktig.
+/// </summary>
+public record AiAssessment(string Summary, string PriceOpinion, string PriceReason, List<AiConcern> Concerns, List<string> Questions);
+
 /// <summary>
 /// AI forklarer og formulerer. Den regner aldri ut tall og finner aldri på feil, statistikk eller kostnader:
 /// alle tall i svaret må finnes i grunnlaget vi sender, ellers forkastes svaret (<see cref="NumberGuard"/>).
@@ -24,6 +33,12 @@ public interface IAiService
     /// <summary>Kort forklaring av rapporten i vanlig språk, bygget bare på tallene i rapporten.</summary>
     Task<string> ExplainReportAsync(CarReport report, CancellationToken ct);
 
+    /// <summary>
+    /// Andre mening om vurderingen: virker prisanslaget riktig, og hva bør kjøperen se nærmere på?
+    /// Bygget på rapporten og det brukeren la inn. Svar med tall som ikke står i grunnlaget, forkastes.
+    /// </summary>
+    Task<AiAssessment> AssessAsync(CarReport report, CarInput input, CancellationToken ct);
+
     /// <summary>Gjør utkastet til melding til selger mer naturlig, uten nye tall eller påstander.</summary>
     Task<string> PolishSellerMessageAsync(CarReport report, string draft, CancellationToken ct);
 }
@@ -36,6 +51,7 @@ public sealed class DisabledAiService : IAiService
     public Task<List<AdFinding>> ReviewAdAsync(string? description, CancellationToken ct) => throw Off;
     public Task<string> ExplainReportAsync(CarReport report, CancellationToken ct) => throw Off;
     public Task<string> PolishSellerMessageAsync(CarReport report, string draft, CancellationToken ct) => throw Off;
+    public Task<AiAssessment> AssessAsync(CarReport report, CarInput input, CancellationToken ct) => throw Off;
 }
 
 /// <summary>Sjekker at AI ikke har funnet på tall.</summary>
@@ -92,6 +108,28 @@ public static class ReportFacts
         foreach (var f in r.AdText!.Findings.Where(f => f.Kind == "rodt_flagg")) sb.AppendLine($"Rødt flagg i annonsen: {f.Topic}");
         var n = r.Negotiation!;
         sb.AppendLine($"Forhandling: startbud {Fmt.Kr(n.StartBid)}, anbefalt kjøpspris {Fmt.Kr(n.TargetPrice)}, makspris {Fmt.Kr(n.MaxPrice)}.");
+        return sb.ToString();
+    }
+
+    /// <summary>Rapporten pluss det brukeren skrev inn selv (annonsetekst, utstyr, service). Til AI-vurderingen.</summary>
+    public static string WithInput(CarReport r, CarInput input)
+    {
+        var sb = new StringBuilder(For(r));
+        void Line(string label, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) sb.AppendLine($"{label}: {value.Trim()}");
+        }
+        sb.AppendLine($"Drivstoff: {r.Car!.Fuel}. Girkasse: {r.Car.Gearbox}.");
+        Line("Motorvariant", input.EngineVariant);
+        Line("Utstyrsnivå", input.Trim);
+        Line("Servicehistorikk oppgitt av bruker", input.ServiceHistory);
+        Line("Tidligere skader oppgitt av bruker", input.PreviousDamage);
+        Line("Selger", input.SellerType);
+        Line("Importstatus", input.ImportStatus);
+        Line("Utstyr", input.Equipment);
+        var desc = input.Description?.Trim();
+        if (!string.IsNullOrEmpty(desc))
+            sb.AppendLine($"Annonsetekst (fra selger, kan være feil):\n\"\"\"\n{(desc.Length > 4000 ? desc[..4000] : desc)}\n\"\"\"");
         return sb.ToString();
     }
 }

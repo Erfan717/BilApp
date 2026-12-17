@@ -397,6 +397,34 @@ function mountBid(root, r) {
   });
 }
 
+function mountShort(root, r) {
+  const shortView = root.querySelector('#short-view');
+  const full = root.querySelector('#full-view');
+  root.showFull = (show) => {
+    shortView.hidden = show;
+    full.hidden = !show;
+    if (!show) window.history.replaceState(window.history.state, '', `${location.pathname}${location.search}`);
+  };
+  root.querySelector('#show-full').addEventListener('click', () => {
+    root.showFull(true);
+    root.querySelector('.tablist').scrollIntoView({ block: 'start' });
+    root.querySelector('[role="tab"][aria-selected="true"]').focus();
+  });
+  root.querySelector('#show-short').addEventListener('click', () => {
+    root.showFull(false);
+    root.querySelector('#show-full').focus();
+  });
+  root.querySelector('#short-copy').addEventListener('click', async () => {
+    const status = root.querySelector('#short-status');
+    try {
+      await navigator.clipboard.writeText(r.negotiation.sellerMessage);
+      status.textContent = 'Kopiert. Du sender meldingen selv.';
+    } catch {
+      status.textContent = 'Kunne ikke kopiere. Åpne hele vurderingen og velg Bud.';
+    }
+  });
+}
+
 function mountTabs(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const select = (id, focus = false) => {
@@ -421,7 +449,10 @@ function mountTabs(root) {
     root.querySelector('.tablist').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   const start = location.hash.slice(1);
-  if (TABS.some(([id]) => id === start)) select(start);
+  if (TABS.some(([id]) => id === start)) {
+    root.showFull(true);
+    select(start);
+  }
 }
 
 // Ved utskrift (PDF) vises alle faner, og alle trekkspill åpnes.
@@ -450,10 +481,49 @@ async function postAi(path, body) {
   return data.text;
 }
 
+const OPINION = {
+  rimelig: 'Prisanslaget vårt virker rimelig.',
+  for_hoyt: 'AI mener prisanslaget vårt trolig er for høyt.',
+  for_lavt: 'AI mener prisanslaget vårt trolig er for lavt.',
+  usikker: 'AI er usikker på om prisanslaget stemmer.',
+};
+
+function aiAssessmentHtml(a) {
+  return `
+    <p>${esc(a.summary)}</p>
+    <p><strong>${esc(OPINION[a.priceOpinion] ?? OPINION.usikker)}</strong> ${esc(a.priceReason)}</p>
+    ${a.concerns.length ? `<ul class="finding-list">${a.concerns.map((c) => `<li><strong>${esc(c.title)}</strong><p>${esc(c.reason)}</p></li>`).join('')}</ul>` : ''}
+    ${a.questions.length ? `<details class="acc"><summary>Spørsmål til selger</summary><div class="acc-body">${list(a.questions)}</div></details>` : ''}`;
+}
+
+// AI sin vurdering hentes automatisk én gang per rapport og huskes i nettleserøkten.
+async function mountAiAssessment(root, r) {
+  const box = root.querySelector('#ai-box');
+  const body = root.querySelector('#ai-box-body');
+  const key = `ai-vurdering-${r.id}`;
+  box.hidden = false;
+  try {
+    const cached = sessionStorage.getItem(key);
+    const res = cached ? JSON.parse(cached) : await fetch('/api/ai/assessment', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportId: r.id }),
+    }).then(async (x) => {
+      const data = await x.json().catch(() => ({}));
+      if (!x.ok) throw new Error(data.error || 'AI er utilgjengelig akkurat nå.');
+      return data;
+    });
+    if (!cached) sessionStorage.setItem(key, JSON.stringify(res));
+    body.innerHTML = aiAssessmentHtml(res);
+  } catch (e) {
+    body.innerHTML = `<p class="muted">${esc(e.message)} Resten av rapporten virker som vanlig.</p>`;
+  }
+}
+
 // AI-knappene vises bare når AI er slått på og rapporten er lagret (AI leser rapporten fra serveren).
 async function mountAi(root, r) {
   if (!r.id || !(await me()).aiEnabled) return;
   root.querySelectorAll('[data-ai]').forEach((el) => { el.hidden = false; });
+  mountAiAssessment(root, r);
   const run = async (btn, status, work) => {
     btn.disabled = true;
     try { await work(); } catch (e) { status.textContent = e.message; } finally { btn.disabled = false; }
@@ -472,6 +542,42 @@ async function mountAi(root, r) {
     field.value = await postAi('/api/ai/seller-message', { reportId: r.id, draft: field.value });
     status.textContent = 'Meldingen er skrevet om. Les gjennom før du sender.';
   }));
+}
+
+// --- Kort vurdering: det første kjøperen ser. Resten ligger under «Se hele vurderingen». ---
+
+function shortView(r, top) {
+  const p = r.price;
+  const n = r.negotiation;
+  const loss = r.depreciation.points[Math.min(3, r.depreciation.points.length) - 1];
+  const priceText = p.diffKr > 0 ? `${kr(p.diffKr)} over anslått verdi`
+    : p.diffKr < 0 ? `${kr(-p.diffKr)} under anslått verdi` : 'Som anslått verdi';
+  const first = top.find((f) => f.title !== 'Viktig') ?? top[0];
+  return `
+    ${r.score.overrides.length ? `<div class="notice tone-bad" role="alert"><strong>Viktig:</strong>${list(r.score.overrides.map((o) => o.reason))}</div>` : ''}
+    <div class="short">
+      <p class="score-line">Vår vurdering <strong>${dec(r.score.total)}/10</strong></p>
+      <h2 class="headline">${esc(headline(r))}</h2>
+      ${rows([
+        ['Pris', esc(priceText)],
+        [`Verditap på ${loss.years} år`, `ca. ${kr(loss.lossKr)}`],
+        first ? ['Sjekk først', `<span class="check-text">${esc(first.title)}<small>${esc(first.action || first.text)}</small></span>`] : null,
+      ], 'short-rows')}
+      <section class="ai-box" id="ai-box" aria-labelledby="ai-box-h" aria-live="polite" hidden>
+        <h3 id="ai-box-h">AI sin vurdering</h3>
+        <div id="ai-box-body"><p class="muted">AI ser på bilen …</p></div>
+        <p class="hint">Skrevet av AI som en andre mening. Den kan ta feil, og den endrer ikke tallene over.</p>
+      </section>
+      <div class="short-bid">
+        <p class="label">Vårt budforslag</p>
+        <p class="bid-amount">${kr(n.startBid)}</p>
+        <div class="copy-row">
+          <button type="button" class="btn primary" id="short-copy">Kopier melding til selger</button>
+          <span class="status" role="status" id="short-status"></span>
+        </div>
+      </div>
+      <button type="button" class="link accent-link more-link" id="show-full">Se hele vurderingen <span aria-hidden="true">→</span></button>
+    </div>`;
 }
 
 /**
@@ -494,6 +600,9 @@ export function renderReport(root, r, options = {}) {
         </div>
         <button type="button" class="pdf" data-print>Last ned PDF <span aria-hidden="true">↓</span></button>
       </header>
+      <section class="short-view" id="short-view" aria-label="Kort vurdering">${shortView(r, top)}</section>
+      <div class="full-view" id="full-view" hidden>
+      <p><button type="button" class="link back-short" id="show-short">← Tilbake til kort vurdering</button></p>
       <div class="tablist" role="tablist" aria-label="Deler av rapporten">
         ${TABS.map(([id, label], i) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${label}</button>`).join('')}
       </div>
@@ -501,6 +610,7 @@ export function renderReport(root, r, options = {}) {
       <section class="tabpanel" role="tabpanel" id="panel-verditap" aria-labelledby="tab-verditap" tabindex="0" hidden>${depreciation(r.depreciation)}</section>
       <section class="tabpanel" role="tabpanel" id="panel-tilstand" aria-labelledby="tab-tilstand" tabindex="0" hidden>${condition(r, top)}</section>
       <section class="tabpanel" role="tabpanel" id="panel-bud" aria-labelledby="tab-bud" tabindex="0" hidden>${bid(r)}</section>
+      </div>
       <footer class="report-footnote">
         <p>Laget ${new Date(r.createdAt).toLocaleString('nb-NO')}, modellversjon ${esc(r.version)}.
           Tallene er anslag beregnet av BilApp, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
@@ -508,6 +618,7 @@ export function renderReport(root, r, options = {}) {
       </footer>
     </article>`;
 
+  mountShort(root, r);
   mountTabs(root);
   mountBid(root, r);
   const methodBtn = root.querySelector('.method-link');
