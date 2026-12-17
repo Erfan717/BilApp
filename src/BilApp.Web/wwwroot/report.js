@@ -481,10 +481,49 @@ async function postAi(path, body) {
   return data.text;
 }
 
+const OPINION = {
+  rimelig: 'Prisanslaget vårt virker rimelig.',
+  for_hoyt: 'AI mener prisanslaget vårt trolig er for høyt.',
+  for_lavt: 'AI mener prisanslaget vårt trolig er for lavt.',
+  usikker: 'AI er usikker på om prisanslaget stemmer.',
+};
+
+function aiAssessmentHtml(a) {
+  return `
+    <p>${esc(a.summary)}</p>
+    <p><strong>${esc(OPINION[a.priceOpinion] ?? OPINION.usikker)}</strong> ${esc(a.priceReason)}</p>
+    ${a.concerns.length ? `<ul class="finding-list">${a.concerns.map((c) => `<li><strong>${esc(c.title)}</strong><p>${esc(c.reason)}</p></li>`).join('')}</ul>` : ''}
+    ${a.questions.length ? `<details class="acc"><summary>Spørsmål til selger</summary><div class="acc-body">${list(a.questions)}</div></details>` : ''}`;
+}
+
+// AI sin vurdering hentes automatisk én gang per rapport og huskes i nettleserøkten.
+async function mountAiAssessment(root, r) {
+  const box = root.querySelector('#ai-box');
+  const body = root.querySelector('#ai-box-body');
+  const key = `ai-vurdering-${r.id}`;
+  box.hidden = false;
+  try {
+    const cached = sessionStorage.getItem(key);
+    const res = cached ? JSON.parse(cached) : await fetch('/api/ai/assessment', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportId: r.id }),
+    }).then(async (x) => {
+      const data = await x.json().catch(() => ({}));
+      if (!x.ok) throw new Error(data.error || 'AI er utilgjengelig akkurat nå.');
+      return data;
+    });
+    if (!cached) sessionStorage.setItem(key, JSON.stringify(res));
+    body.innerHTML = aiAssessmentHtml(res);
+  } catch (e) {
+    body.innerHTML = `<p class="muted">${esc(e.message)} Resten av rapporten virker som vanlig.</p>`;
+  }
+}
+
 // AI-knappene vises bare når AI er slått på og rapporten er lagret (AI leser rapporten fra serveren).
 async function mountAi(root, r) {
   if (!r.id || !(await me()).aiEnabled) return;
   root.querySelectorAll('[data-ai]').forEach((el) => { el.hidden = false; });
+  mountAiAssessment(root, r);
   const run = async (btn, status, work) => {
     btn.disabled = true;
     try { await work(); } catch (e) { status.textContent = e.message; } finally { btn.disabled = false; }
@@ -524,6 +563,11 @@ function shortView(r, top) {
         [`Verditap på ${loss.years} år`, `ca. ${kr(loss.lossKr)}`],
         first ? ['Sjekk først', `<span class="check-text">${esc(first.title)}<small>${esc(first.action || first.text)}</small></span>`] : null,
       ], 'short-rows')}
+      <section class="ai-box" id="ai-box" aria-labelledby="ai-box-h" aria-live="polite" hidden>
+        <h3 id="ai-box-h">AI sin vurdering</h3>
+        <div id="ai-box-body"><p class="muted">AI ser på bilen …</p></div>
+        <p class="hint">Skrevet av AI som en andre mening. Den kan ta feil, og den endrer ikke tallene over.</p>
+      </section>
       <div class="short-bid">
         <p class="label">Vårt budforslag</p>
         <p class="bid-amount">${kr(n.startBid)}</p>

@@ -322,6 +322,12 @@ caption { text-align: left; font-weight: 600; padding: 12px 0 6px; }
 blockquote { margin: 6px 0; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); font-style: italic; }
 .question { font-weight: 500; }
 
+/* AI sin vurdering */
+.ai-box { margin: 36px 0 0; padding: 24px 28px; background: var(--panel); border-radius: 10px; border-left: 3px solid var(--accent); }
+.ai-box h3 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; margin-bottom: 12px; }
+.ai-box .finding-list li:first-child { padding-top: 8px; }
+.ai-box .hint { margin: 12px 0 0; }
+
 /* Kort vurdering */
 .short { max-width: 640px; }
 .short .headline { margin-bottom: 28px; }
