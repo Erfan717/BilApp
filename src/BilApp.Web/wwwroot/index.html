@@ -10,7 +10,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css?v=9">
+  <link rel="stylesheet" href="/style.css?v=10">
 </head>
 <body>
   <a class="skip" href="#main">Hopp til innholdet</a>
@@ -35,6 +35,14 @@
         <div>
           <h1>Hva bør du betale for bilen?</h1>
           <p class="lead">Få et prisanslag, se kjente feil og sjekk hvor mye bilen kan tape seg i verdi.</p>
+          <form class="regnr-form finn-form" action="/vurder" method="get" data-finn hidden>
+            <label for="finn">Lenke til FINN-annonsen</label>
+            <div class="regnr-row">
+              <input id="finn" name="finn" type="url" inputmode="url" placeholder="https://www.finn.no/mobility/item/…" autocomplete="off" required>
+              <button type="submit" class="btn primary">Hent annonsen <span aria-hidden="true">→</span></button>
+            </div>
+            <p class="or">eller bruk registreringsnummeret</p>
+          </form>
           <form class="regnr-form" action="/vurder" method="get">
             <label for="regnr">Registreringsnummer</label>
             <div class="regnr-row">

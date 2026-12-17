@@ -155,7 +155,7 @@ var googleEnabled = AccountEndpoints.GoogleEnabled(app.Configuration);
 var emailEnabled = app.Configuration.GetValue<bool>("Email:Enabled");
 api.MapGet("/me", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
     ? Results.Ok(new { loggedIn = true, finnEnabled, aiEnabled = app.Services.GetRequiredService<IAiService>().Enabled, googleEnabled, emailEnabled, email = ctx.User.Identity.Name })
-    : Results.Ok(new { loggedIn = false, googleEnabled, emailEnabled, email = (string?)null }));
+    : Results.Ok(new { loggedIn = false, finnEnabled, googleEnabled, emailEnabled, email = (string?)null }));
 
 api.MapAccount(app.Configuration);
 
