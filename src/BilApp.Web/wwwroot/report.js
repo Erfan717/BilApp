@@ -397,6 +397,34 @@ function mountBid(root, r) {
   });
 }
 
+function mountShort(root, r) {
+  const shortView = root.querySelector('#short-view');
+  const full = root.querySelector('#full-view');
+  root.showFull = (show) => {
+    shortView.hidden = show;
+    full.hidden = !show;
+    if (!show) window.history.replaceState(window.history.state, '', `${location.pathname}${location.search}`);
+  };
+  root.querySelector('#show-full').addEventListener('click', () => {
+    root.showFull(true);
+    root.querySelector('.tablist').scrollIntoView({ block: 'start' });
+    root.querySelector('[role="tab"][aria-selected="true"]').focus();
+  });
+  root.querySelector('#show-short').addEventListener('click', () => {
+    root.showFull(false);
+    root.querySelector('#show-full').focus();
+  });
+  root.querySelector('#short-copy').addEventListener('click', async () => {
+    const status = root.querySelector('#short-status');
+    try {
+      await navigator.clipboard.writeText(r.negotiation.sellerMessage);
+      status.textContent = 'Kopiert. Du sender meldingen selv.';
+    } catch {
+      status.textContent = 'Kunne ikke kopiere. Åpne hele vurderingen og velg Bud.';
+    }
+  });
+}
+
 function mountTabs(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const select = (id, focus = false) => {
@@ -421,7 +449,10 @@ function mountTabs(root) {
     root.querySelector('.tablist').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   const start = location.hash.slice(1);
-  if (TABS.some(([id]) => id === start)) select(start);
+  if (TABS.some(([id]) => id === start)) {
+    root.showFull(true);
+    select(start);
+  }
 }
 
 // Ved utskrift (PDF) vises alle faner, og alle trekkspill åpnes.
@@ -474,6 +505,37 @@ async function mountAi(root, r) {
   }));
 }
 
+// --- Kort vurdering: det første kjøperen ser. Resten ligger under «Se hele vurderingen». ---
+
+function shortView(r, top) {
+  const p = r.price;
+  const n = r.negotiation;
+  const loss = r.depreciation.points[Math.min(3, r.depreciation.points.length) - 1];
+  const priceText = p.diffKr > 0 ? `${kr(p.diffKr)} over anslått verdi`
+    : p.diffKr < 0 ? `${kr(-p.diffKr)} under anslått verdi` : 'Som anslått verdi';
+  const first = top.find((f) => f.title !== 'Viktig') ?? top[0];
+  return `
+    ${r.score.overrides.length ? `<div class="notice tone-bad" role="alert"><strong>Viktig:</strong>${list(r.score.overrides.map((o) => o.reason))}</div>` : ''}
+    <div class="short">
+      <p class="score-line">Vår vurdering <strong>${dec(r.score.total)}/10</strong></p>
+      <h2 class="headline">${esc(headline(r))}</h2>
+      ${rows([
+        ['Pris', esc(priceText)],
+        [`Verditap på ${loss.years} år`, `ca. ${kr(loss.lossKr)}`],
+        first ? ['Sjekk først', `<span class="check-text">${esc(first.title)}<small>${esc(first.action || first.text)}</small></span>`] : null,
+      ], 'short-rows')}
+      <div class="short-bid">
+        <p class="label">Vårt budforslag</p>
+        <p class="bid-amount">${kr(n.startBid)}</p>
+        <div class="copy-row">
+          <button type="button" class="btn primary" id="short-copy">Kopier melding til selger</button>
+          <span class="status" role="status" id="short-status"></span>
+        </div>
+      </div>
+      <button type="button" class="link accent-link more-link" id="show-full">Se hele vurderingen <span aria-hidden="true">→</span></button>
+    </div>`;
+}
+
 /**
  * Tegner rapporten i root.
  * options.back: { href, label } gir en tilbakelenke øverst.
@@ -494,6 +556,9 @@ export function renderReport(root, r, options = {}) {
         </div>
         <button type="button" class="pdf" data-print>Last ned PDF <span aria-hidden="true">↓</span></button>
       </header>
+      <section class="short-view" id="short-view" aria-label="Kort vurdering">${shortView(r, top)}</section>
+      <div class="full-view" id="full-view" hidden>
+      <p><button type="button" class="link back-short" id="show-short">← Tilbake til kort vurdering</button></p>
       <div class="tablist" role="tablist" aria-label="Deler av rapporten">
         ${TABS.map(([id, label], i) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${label}</button>`).join('')}
       </div>
@@ -501,6 +566,7 @@ export function renderReport(root, r, options = {}) {
       <section class="tabpanel" role="tabpanel" id="panel-verditap" aria-labelledby="tab-verditap" tabindex="0" hidden>${depreciation(r.depreciation)}</section>
       <section class="tabpanel" role="tabpanel" id="panel-tilstand" aria-labelledby="tab-tilstand" tabindex="0" hidden>${condition(r, top)}</section>
       <section class="tabpanel" role="tabpanel" id="panel-bud" aria-labelledby="tab-bud" tabindex="0" hidden>${bid(r)}</section>
+      </div>
       <footer class="report-footnote">
         <p>Laget ${new Date(r.createdAt).toLocaleString('nb-NO')}, modellversjon ${esc(r.version)}.
           Tallene er anslag beregnet av BilApp, ikke fasit. Ta alltid en uavhengig tilstandstest før du kjøper.</p>
@@ -508,6 +574,7 @@ export function renderReport(root, r, options = {}) {
       </footer>
     </article>`;
 
+  mountShort(root, r);
   mountTabs(root);
   mountBid(root, r);
   const methodBtn = root.querySelector('.method-link');
