@@ -9,6 +9,8 @@ services:
       - VEGVESEN_API_KEY=${VEGVESEN_API_KEY:-}
       - Authentication__Google__ClientId=${Authentication__Google__ClientId:-}
       - Authentication__Google__ClientSecret=${Authentication__Google__ClientSecret:-}
+      # Henter én FINN-annonse som brukeren limer inn. Sett FINN_ENABLED=false i .env for å slå av.
+      - Finn__Enabled=${FINN_ENABLED:-true}
       - App__BaseUrl=${App__BaseUrl:-http://localhost:8080}
     volumes:
       # Brukerkontoer lagres her, så de overlever at containeren bygges på nytt.

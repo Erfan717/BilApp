@@ -283,9 +283,14 @@ function render(r) {
   document.getElementById('editBtn').addEventListener('click', hideResult);
 }
 
-// Registreringsnummer fra forsiden: fyll inn og slå opp automatisk.
-const fromStart = new URLSearchParams(window.location.search).get('regnr');
-if (fromStart) {
+// FINN-lenke eller registreringsnummer fra forsiden: fyll inn og hent automatisk.
+const startParams = new URLSearchParams(window.location.search);
+const finnFromStart = startParams.get('finn');
+const fromStart = startParams.get('regnr');
+if (finnFromStart) {
+  document.getElementById('finnUrl').value = finnFromStart;
+  document.getElementById('finnBtn').click();
+} else if (fromStart) {
   form.elements.regnr.value = fromStart.toUpperCase();
   document.getElementById('svvBtn').click();
 }

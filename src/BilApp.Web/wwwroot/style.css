@@ -203,6 +203,8 @@ legend { font-weight: 500; margin-bottom: 12px; }
 .regnr-form label { font-weight: 600; font-size: 1.1rem; margin-bottom: 14px; }
 .regnr-row { display: flex; gap: 14px; }
 .regnr-row .plate-field { flex: 1; max-width: 300px; }
+.finn-form input { flex: 1; min-width: 0; }
+.finn-form .or { color: var(--muted); margin: 18px 0 8px; }
 .regnr-form .text-link { display: inline-block; margin-top: 18px; font-size: 1.05rem; }
 .example { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6.2fr); gap: 32px; border-top: 1px solid var(--line); padding: 40px 0 0; }
 .example h2 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 6px 0 10px; }
